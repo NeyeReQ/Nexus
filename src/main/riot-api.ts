@@ -95,10 +95,7 @@ async function riotGet<T>(url: string, key: string): Promise<T> {
 }
 
 type AccountDto = { puuid: string; gameName?: string; tagLine?: string }
-type SummonerDto = { id: string; puuid: string; profileIconId: number; summonerLevel: number }
-type LeagueEntryDto = {
-  queueType: string; tier: string; rank: string; leaguePoints: number; wins: number; losses: number
-}
+type SummonerDto = { puuid: string; profileIconId: number; summonerLevel: number }
 type MatchDto = {
   metadata: { matchId: string }
   info: {
@@ -143,7 +140,7 @@ export async function connectRiotAccount(input: { riotId: string; region: string
 
   let ranks: RiotRank[] = []
   try {
-    const leagueUrl = `https://${platformHost}.api.riotgames.com/lol/league/v4/entries/by-summoner/${encodeURIComponent(summoner.id)}`
+    const leagueUrl = `https://${platformHost}.api.riotgames.com/lol/league/v4/entries/by-puuid/${encodeURIComponent(account.puuid)}`
     ranks = await riotGet<RiotRank[]>(leagueUrl, key)
   } catch (error) {
     if (!(error instanceof Error && error.message === 'RIOT_NOT_FOUND')) throw error
