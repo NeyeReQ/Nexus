@@ -125,7 +125,7 @@ function toPicks(members: ChampSelectMember[] | undefined, localCellId: number, 
   return (members ?? [])
     .map((member) => ({
       cellId: Number(member.cellId ?? -1),
-      championId: Number(member.championId || member.championPickIntent || 0),
+      championId: Number(member.championId || (local ? member.championPickIntent : 0) || 0),
       role: normaliseRole(member.assignedPosition),
       isLocal: local && Number(member.cellId) === localCellId
     }))
