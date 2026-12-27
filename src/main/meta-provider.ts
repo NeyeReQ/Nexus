@@ -28,6 +28,10 @@ export type ChampionAnalysis = {
   games: number | null
   buildItems: string[]
   runes: string[]
+  matchupWinRate: number | null
+  matchupGames: number | null
+  matchupTip: string
+  playStyle: string
   summary: string
   raw: unknown
 }
@@ -93,13 +97,18 @@ function enumValue(definition: { enum?: unknown[] } | undefined, candidates: str
 }
 
 function toOpggChampionName(value: string): string {
-  return value
+  const words = value
     .normalize('NFKD')
     .replace(/[\\u0300-\\u036f]/g, '')
-    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
-    .replace(/[^a-zA-Z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .toUpperCase()
+    .replace(/[^a-zA-Z0-9\\s]/g, ' ')
+    .trim()
+    .split(/\\s+/)
+    .filter(Boolean)
+  return words.join('_').toUpperCase()
+}
+
+function canonicalChampionKey(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 
 function getOpggPosition(value: string): string {
@@ -146,7 +155,7 @@ function buildArguments(tool: ToolDefinition, input: MetaToolInput): JsonRecord 
         args[key] = []
       }
     } else if (name === 'game_mode') {
-      args[key] = enumValue(definition, ['RANKED_SOLO_5x5', 'ranked_solo_5x5', 'RANKED_SOLO', 'RANKED'], input.gameMode ?? 'RANKED_SOLO_5x5')
+      args[key] = enumValue(definition, ['RANKED', 'RANKED_SOLO_5x5', 'ranked_solo_5x5', 'RANKED_SOLO'], input.gameMode ?? 'RANKED')
     } else if (name === 'my_champion') {
       args[key] = champion
     } else if (name === 'opponent_champion') {
@@ -279,6 +288,67 @@ function extractMetaList(raw: unknown): MetaChampion[] {
   return (best ?? []).slice(0, 50)
 }
 
+function findArrayByKey(value: unknown, key: string): JsonRecord[] {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findArrayByKey(item, key)
+      if (found.length) return found
+    }
+    return []
+  }
+  if (!isRecord(value)) return []
+  const direct = value[key]
+  if (Array.isArray(direct)) return direct.filter(isRecord)
+  for (const child of Object.values(value)) {
+    const found = findArrayByKey(child, key)
+    if (found.length) return found
+  }
+  return []
+}
+
+function findTextByKeys(value: unknown, keys: string[]): string {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findTextByKeys(item, keys)
+      if (found) return found
+    }
+    return ''
+  }
+  if (!isRecord(value)) return ''
+  const direct = getString(value, keys)
+  if (direct) return direct
+  for (const child of Object.values(value)) {
+    const found = findTextByKeys(child, keys)
+    if (found) return found
+  }
+  return ''
+}
+
+function extractMatchup(guide: unknown, enemy?: string): {
+  winRate: number | null
+  games: number | null
+  tip: string
+  playStyle: string
+} {
+  const enemyKey = enemy ? canonicalChampionKey(enemy) : ''
+  const counters = findArrayByKey(guide, 'counters')
+  const counter = counters.find((item) => {
+    const name = getString(item, ['champion_name', 'championName', 'champion', 'name'])
+    return Boolean(name && enemyKey && canonicalChampionKey(name) === enemyKey)
+  })
+  const games = counter ? getNumber(counter, ['play', 'games', 'game_count']) : null
+  const wins = counter ? getNumber(counter, ['win', 'wins']) : null
+  const winRate = games !== null && games > 0 && wins !== null
+    ? percent(wins / games)
+    : null
+  return {
+    winRate,
+    games,
+    tip: findTextByKeys(guide, ['opponent_champion_tip', 'opponentChampionTip', 'tip']),
+    playStyle: findTextByKeys(guide, ['recommended_play_style', 'recommendedPlayStyle', 'play_style'])
+  }
+}
+
 function extractNumberFromObjects(raw: unknown, keys: string[]): number | null {
   if (isRecord(raw)) {
     const direct = getNumber(raw, keys)
@@ -370,12 +440,7 @@ export async function getChampionAnalysis(input: {
   const [raw, laneMeta, guide] = await Promise.all([
     callOpggTool(
       ['lol_get_champion_analysis'],
-      {
-        champion: input.champion,
-        lane: input.lane,
-        language: 'en_US',
-        gameMode: 'RANKED_SOLO_5x5'
-      }
+      { champion: input.champion, lane: input.lane, language: 'en_US', gameMode: 'RANKED' }
     ),
     getLaneMeta({ lane: input.lane }).catch(() => [] as MetaChampion[]),
     input.enemy
@@ -386,8 +451,12 @@ export async function getChampionAnalysis(input: {
       : Promise.resolve(null)
   ])
 
-  const championKey = toOpggChampionName(input.champion)
-  const championStats = laneMeta.find((item) => toOpggChampionName(item.name) === championKey)
+  const championKey = canonicalChampionKey(input.champion)
+  const championStats = laneMeta.find((item) => canonicalChampionKey(item.name) === championKey)
+  const matchup = extractMatchup(guide, input.enemy)
+  const buildItems = extractStringList(raw, ['ids_names', 'items', 'recommendedItems', 'recommended_items', 'coreItems', 'core_items'])
+  const matchupParts = [matchup.tip, matchup.playStyle].filter(Boolean)
+
   const result: ChampionAnalysis = {
     champion: input.champion,
     position: input.lane,
@@ -396,9 +465,13 @@ export async function getChampionAnalysis(input: {
     banRate: championStats?.banRate ?? null,
     tier: championStats?.tier ?? '—',
     games: championStats?.games ?? null,
-    buildItems: extractStringList(raw, ['ids_names', 'items', 'recommendedItems', 'recommended_items', 'coreItems', 'core_items']),
+    buildItems,
     runes: extractStringList(raw, ['runes', 'recommendedRunes', 'recommended_runes']),
-    summary: guide ? extractSummary(guide) : extractSummary(raw),
+    matchupWinRate: matchup.winRate,
+    matchupGames: matchup.games,
+    matchupTip: matchup.tip,
+    playStyle: matchup.playStyle,
+    summary: matchupParts.join(' · ') || '',
     raw: { championAnalysis: raw, matchupGuide: guide }
   }
   analysisCache.set(cacheKey, { data: result, expiresAt: Date.now() + 20 * 60 * 1000 })
