@@ -144,9 +144,9 @@ function App() {
               <div className="panel draft-picker">
                 <div className="panel-heading"><div><span className="eyebrow">MATCHUP LAB</span><h3>Build your matchup</h3></div><span className="demo-tag">PREVIEW</span></div>
                 <div className="pick-columns">
-                  <ChampionPicker title="YOUR PICK" value={ally} onChange={setAlly} />
+                  <ChampionPicker title="YOUR PICK" value={ally} onChange={(value) => { setAlly(value); setMatchupRequested(false) }} options={championOptions} patch={patch} />
                   <div className="versus">VS</div>
-                  <ChampionPicker title="OPPONENT" value={enemy} onChange={setEnemy} />
+                  <ChampionPicker title="OPPONENT" value={enemy} onChange={(value) => { setEnemy(value); setMatchupRequested(false) }} options={championOptions} patch={patch} />
                 </div>
                 <div className="draft-footer"><span>Manual matchup preview · Not a live recommendation</span><button className="primary-button" onClick={() => setMatchupRequested(true)}>Analyse matchup <Crosshair size={16} /></button></div>
               </div>
@@ -157,7 +157,7 @@ function App() {
           {active === 'Champions' && <section className="page-section">
             <div className="eyebrow"><span className="eyebrow-line" /> CHAMPION DATABASE</div><h1>Champion <em>hub.</em></h1><p className="page-lead">Browse the champion roster using Riot's public Data Dragon assets.</p>
             <div className="toolbar"><div className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search champions..." /></div><span className="result-count">{filtered.length} of {champions.length} champions · Data Dragon</span></div>
-            <div className="champion-grid">{filtered.map((champion) => <button className="champion-tile" key={champion.id} onClick={() => { setAlly(champion.name); setActive('Live Game') }}><img src={portrait(champion.id, patch)} alt="" /><span>{champion.name}</span><ChevronRight size={14} /></button>)}</div>
+            {dataError && <div className="notice"><div className="notice-icon"><CircleHelp size={18} /></div><div><b>Champion data unavailable</b><p>{dataError}</p></div></div>}<div className="champion-grid">{filtered.map((champion) => <button className="champion-tile" key={champion.id} onClick={() => { setAlly(champion.name); setActive('Live Game') }}><img src={portrait(champion.id, patch)} alt="" /><span>{champion.name}</span><ChevronRight size={14} /></button>)}</div>
           </section>}
 
           {active === 'Builds' && <section className="page-section">
