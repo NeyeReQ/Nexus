@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Activity, ArrowDownRight, ArrowUpRight, BarChart3, Bell, BookOpen,
   ChevronDown, ChevronRight, CircleHelp, Crosshair, Download, Flame,
@@ -29,9 +29,9 @@ const championImages: Record<string, string> = {
   Yone: 'Yone', Zed: 'Zed'
 }
 
-function portrait(name: string): string {
+function portrait(name: string, patch: string): string {
   const id = championImages[name] ?? name.replaceAll(' ', '')
-  return `https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/${id}.png`
+  return `https://ddragon.leagueoflegends.com/cdn/${patch}/img/champion/${id}.png`
 }
 
 function App() {
@@ -43,6 +43,16 @@ function App() {
   const [enemy, setEnemy] = useState('Yasuo')
   const [showNotice, setShowNotice] = useState(true)
   const [matchupRequested, setMatchupRequested] = useState(false)
+  const [patch, setPatch] = useState('Loading…')
+
+  useEffect(() => {
+    let active = true
+    fetch('https://ddragon.leagueoflegends.com/api/versions.json')
+      .then((response) => { if (!response.ok) throw new Error('version lookup failed'); return response.json() as Promise<string[]> })
+      .then((versions) => { if (active && versions[0]) setPatch(versions[0]) })
+      .catch(() => { if (active) setPatch('Unavailable') })
+    return () => { active = false }
+  }, [])
 
   const filtered = useMemo(
     () => championNames.filter((name) => name.toLowerCase().includes(search.toLowerCase())),
@@ -85,7 +95,7 @@ function App() {
           {active === 'Overview' && <>
             <section className="welcome-row">
               <div><div className="eyebrow"><span className="eyebrow-line" /> YOUR COMPETITIVE EDGE</div><h1>Welcome to <em>Nexus.</em></h1><p>Your League of Legends companion. Everything you need to play smarter.</p></div>
-              <div className="patch-card"><span className="patch-icon"><Shield size={17} /></span><div><small>GAME DATA</small><b>Patch 14.24.1</b><span>Data Dragon · static reference</span></div><span className="patch-live">CONNECTED</span></div>
+              <div className="patch-card"><span className="patch-icon"><Shield size={17} /></span><div><small>GAME DATA</small><b>{patch}</b><span>Data Dragon · static reference</span></div><span className="patch-live">CONNECTED</span></div>
             </section>
 
             {showNotice && <div className="notice"><div className="notice-icon"><CircleHelp size={18} /></div><div><b>You're exploring the Nexus preview</b><p>Live Riot data, ranked statistics and automatic game detection will become available after API integration. No statistics on this screen are presented as live data.</p></div><button onClick={() => setShowNotice(false)} aria-label="Dismiss"><X size={16} /></button></div>}
@@ -131,7 +141,7 @@ function App() {
           {active === 'Champions' && <section className="page-section">
             <div className="eyebrow"><span className="eyebrow-line" /> CHAMPION DATABASE</div><h1>Champion <em>hub.</em></h1><p className="page-lead">Browse the champion roster using Riot's public Data Dragon assets.</p>
             <div className="toolbar"><div className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search champions..." /></div><span className="result-count">{filtered.length} champions shown · sample roster</span></div>
-            <div className="champion-grid">{filtered.map((name) => <button className="champion-tile" key={name} onClick={() => { setAlly(name); setActive('Live Game') }}><img src={portrait(name)} alt="" /><span>{name}</span><ChevronRight size={14} /></button>)}</div>
+            <div className="champion-grid">{filtered.map((name) => <button className="champion-tile" key={name} onClick={() => { setAlly(name); setActive('Live Game') }}><img src={portrait(name, patch)} alt="" /><span>{name}</span><ChevronRight size={14} /></button>)}</div>
           </section>}
 
           {active === 'Builds' && <section className="page-section">
@@ -153,7 +163,7 @@ function StatCard({ icon: Icon, label, value, detail }: { icon: typeof Trophy; l
 }
 
 function ChampionPicker({ title, value, onChange }: { title: string; value: string; onChange: (value: string) => void }) {
-  return <div className="champion-picker"><label>{title}</label><div className="selected-champion"><img src={portrait(value)} alt="" /><b>{value}</b></div><select value={value} onChange={(e) => onChange(e.target.value)}>{championNames.map((name) => <option key={name}>{name}</option>)}</select></div>
+  return <div className="champion-picker"><label>{title}</label><div className="selected-champion"><img src={portrait(value, patch)} alt="" /><b>{value}</b></div><select value={value} onChange={(e) => onChange(e.target.value)}>{championNames.map((name) => <option key={name}>{name}</option>)}</select></div>
 }
 
 export default App
