@@ -346,7 +346,7 @@ function App() {
                 </div>
                 <div className="draft-footer"><span>{tr('manualPreview')}</span><button className="primary-button" onClick={() => setMatchupRequested(true)}>{tr('analyzeMatchup')} <Crosshair size={16} /></button></div>
               </div>
-              <div className="panel analysis-panel"><span className="eyebrow">{tr('matchupReport')}</span><div className="analysis-placeholder"><Crosshair size={25} /><b>{matchupRequested ? ally + ' vs ' + enemy : tr('matchupInsights')}</b><p>{matchupRequested ? tr('selectedMatchup') : tr('matchupPlaceholder')}</p><div className="analysis-points"><span><ArrowUpRight size={14} /> {tr('lanePerformance')}</span><span><Users size={14} /> {tr('teamSynergy')}</span><span><Target size={14} /> {tr('counterPicks')}</span></div></div></div>
+              <div className="panel analysis-panel"><span className="eyebrow">{tr('matchupReport')}</span><div className="analysis-placeholder"><Crosshair size={25} /><b>{matchupRequested ? (championOptions.find((champion) => champion.id === ally)?.name ?? ally) + ' vs ' + (championOptions.find((champion) => champion.id === enemy)?.name ?? enemy) : tr('matchupInsights')}</b><p>{matchupRequested ? tr('selectedMatchup') : tr('matchupPlaceholder')}</p><div className="analysis-points"><span><ArrowUpRight size={14} /> {tr('lanePerformance')}</span><span><Users size={14} /> {tr('teamSynergy')}</span><span><Target size={14} /> {tr('counterPicks')}</span></div></div></div>
             </div>
           </section>}
 
@@ -354,7 +354,7 @@ function App() {
             <div className="eyebrow"><span className="eyebrow-line" /> {tr('championDatabase')}</div><h1>{tr('championHub')}</h1><p className="page-lead">{tr('championLead')}</p>
             <div className="toolbar"><div className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr('searchChampions')} /></div><span className="result-count">{filteredChampions.length} {tr('of')} {champions.length} {tr('championsCount')} · {tr('dataDragon')}</span></div>
             {dataError && <div className="notice"><div className="notice-icon"><CircleHelp size={18} /></div><div><b>{tr('championDataUnavailable')}</b><p>{tr('championLoadError')}</p></div></div>}
-            <div className="champion-grid">{filteredChampions.map((champion) => <button className="champion-tile" key={champion.id} onClick={() => { setAlly(champion.name); setActive('Live Game') }}><img src={portrait(champion.id, patch)} alt="" /><span>{champion.name}</span><ChevronRight size={14} /></button>)}</div>
+            <div className="champion-grid">{filteredChampions.map((champion) => <button className="champion-tile" key={champion.id} onClick={() => { setAlly(champion.id); setActive('Live Game') }}><img src={portrait(champion.id, patch)} alt="" /><span>{champion.name}</span><ChevronRight size={14} /></button>)}</div>
             {!dataLoaded && <div className="loading-line"><span className="loading-orb" /> {tr('loadingData')}</div>}
           </section>}
 
@@ -466,8 +466,8 @@ function MatchRow({ match, champions, patch, tr, formatDate, queueKey }: {
 }
 
 function ChampionPicker({ title, value, onChange, options, patch }: { title: string; value: string; onChange: (value: string) => void; options: Champion[]; patch: string }) {
-  const selected = options.find((champion) => champion.name === value) ?? options[0]
-  return <div className="champion-picker"><label>{title}</label><div className="selected-champion"><img src={portrait(selected.id, patch)} alt="" /><b>{selected.name}</b></div><select value={selected.name} onChange={(e) => onChange(e.target.value)}>{options.map((champion) => <option key={champion.id} value={champion.name}>{champion.name}</option>)}</select></div>
+  const selected = options.find((champion) => champion.id === value) ?? options[0]
+  return <div className="champion-picker"><label>{title}</label><div className="selected-champion"><img src={portrait(selected.id, patch)} alt="" /><b>{selected.name}</b></div><select value={selected.id} onChange={(e) => onChange(e.target.value)}>{options.map((champion) => <option key={champion.id} value={champion.id}>{champion.name}</option>)}</select></div>
 }
 
 export default App
