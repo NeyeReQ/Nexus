@@ -76,3 +76,19 @@ h1,h2,h3,p{margin-top:0}h1{font:700 42px 'Barlow Condensed',sans-serif;letter-sp
 .profile-level{font-size:9px;letter-spacing:.8px;color:#efc77f;border:1px solid #dcb96a35;border-radius:5px;padding:6px 8px}
 .save-error{padding:9px 10px;border:1px solid #ff6d7b33;border-radius:7px;background:#491d2a55;margin-top:9px;color:#ff9aa2;font-size:10px;line-height:1.55}
 @media(max-width:1250px){.match-row{gap:8px;padding:8px}.match-result{min-width:55px;font-size:8px}.match-duration small{max-width:65px;white-space:normal}}
+
+.live-game-note{margin-bottom:15px}
+.current-game-card{padding:18px;margin-bottom:15px;background:linear-gradient(135deg,#18232a,#171a26 48%,#231a2a)}
+.live-game-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#a8afc1;font-size:9px}
+.live-game-meta>b{color:#e8eaf0;font-size:9px;font-weight:600}
+.live-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #61d6a53d;border-radius:5px;background:#1a49374a;color:#83e5b7;font-size:8px;letter-spacing:1px}
+.live-badge i{width:6px;height:6px;border-radius:50%;background:#76e3ad;box-shadow:0 0 9px #76e3ad;animation:electric-pulse 1.5s ease infinite}
+.live-teams{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:16px}
+.live-team{padding:12px;border:1px solid #ffffff13;border-radius:8px;background:#0d1019a8}
+.live-team h4{font:700 10px Inter,sans-serif;letter-spacing:1.2px;margin:0 0 10px}
+.live-team.blue h4{color:#89b7ff}.live-team.red h4{color:#ff8794}
+.live-team>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.live-player{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center}
+.live-player img,.live-player .match-unknown{width:43px;height:43px;border-radius:7px;object-fit:cover;border:1px solid #ffffff1a;box-shadow:0 4px 12px #0005}
+.live-player span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c5cad6;font-size:8px}
+@media(max-width:1250px){.live-player img,.live-player .match-unknown{width:36px;height:36px}.live-team>div{gap:4px}}
