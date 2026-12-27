@@ -58,16 +58,6 @@ function App() {
     void loadChampionData()
     return () => { cancelled = true }
   }, [])
-  const [patch, setPatch] = useState('Loading…')
-
-  useEffect(() => {
-    let active = true
-    fetch('https://ddragon.leagueoflegends.com/api/versions.json')
-      .then((response) => { if (!response.ok) throw new Error('version lookup failed'); return response.json() as Promise<string[]> })
-      .then((versions) => { if (active && versions[0]) setPatch(versions[0]) })
-      .catch(() => { if (active) setPatch('Unavailable') })
-    return () => { active = false }
-  }, [])
 
   const championOptions = champions.length ? champions : [{ id: 'Katarina', name: 'Katarina' }, { id: 'Yasuo', name: 'Yasuo' }]
   const filtered = useMemo(
