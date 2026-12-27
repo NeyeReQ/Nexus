@@ -59,7 +59,7 @@ async function findLcuConnection(): Promise<LcuConnection | null> {
   if (process.platform !== 'win32') return null
 
   try {
-    const script = '(Get-CimInstance Win32_Process -Filter "Name = ''LeagueClientUx.exe''" | Select-Object -First 1 -ExpandProperty CommandLine)'
+    const script = "(Get-CimInstance Win32_Process -Filter \"Name = 'LeagueClientUx.exe'\" | Select-Object -First 1 -ExpandProperty CommandLine)"
     const { stdout } = await execFileAsync('powershell.exe', [
       '-NoProfile', '-NonInteractive', '-Command', script
     ], { timeout: 3500, windowsHide: true, maxBuffer: 32 * 1024 })
