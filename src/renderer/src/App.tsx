@@ -276,16 +276,16 @@ function App() {
 
             <div className="section-heading"><div><span className="eyebrow">{tr('dashboard')}</span><h2>{tr('performance')}</h2></div><button className="subtle-button" onClick={() => setActive('Settings')}><Settings size={15} /> {tr('configure')}</button></div>
             <div className="stat-grid">
-              <StatCard icon={Trophy} label={tr('currentRank')} detail={tr('connectAccount')} />
-              <StatCard icon={Target} label={tr('winRate')} detail={tr('waitingMatches')} />
-              <StatCard icon={Gamepad2} label={tr('gamesPlayed')} detail={tr('noAccount')} />
-              <StatCard icon={Flame} label={tr('mainChampion')} detail={tr('mostPlayed')} />
+              <StatCard icon={Trophy} label={tr('currentRank')} value={soloRank ? `${soloRank.tier} ${soloRank.rank}` : '—'} detail={soloRank ? `${soloRank.leaguePoints} LP · ${soloRank.wins}W / ${soloRank.losses}L` : tr('connectAccount')} />
+              <StatCard icon={Target} label={tr('winRate')} value={soloWinRate} detail={soloGames ? tr('rankedSolo') : tr('waitingMatches')} />
+              <StatCard icon={Gamepad2} label={tr('gamesPlayed')} value={soloGames ? String(soloGames) : '—'} detail={soloGames ? tr('rankedSolo') : tr('noAccount')} />
+              <StatCard icon={Flame} label={tr('mainChampion')} value={mostPlayedChampion ?? '—'} detail={riotProfile ? tr('recentRankedMatches') : tr('mostPlayed')} />
             </div>
 
             <div className="content-grid">
               <section className="panel recent-panel">
                 <div className="panel-heading"><div><span className="eyebrow">{tr('yourActivity')}</span><h3>{tr('recentMatches')}</h3></div><button className="text-button" onClick={() => setActive('Match History')}>{tr('viewAll')} <ChevronRight size={14} /></button></div>
-                <div className="empty-state"><div className="empty-icon"><BarChart3 size={22} /></div><b>{tr('historyEmptyTitle')}</b><p>{tr('historyEmptyBody')}</p><button className="primary-button small" onClick={() => setActive('Settings')}>{tr('connectAccount')} <ChevronRight size={15} /></button></div>
+                {riotProfile ? <div className="matches-list">{riotProfile.matches.slice(0, 5).map((match) => <MatchRow key={match.matchId} match={match} champions={champions} patch={patch} tr={tr} formatDate={formatMatchDate} queueKey={queueKey} />)}</div> : <div className="empty-state"><div className="empty-icon"><BarChart3 size={22} /></div><b>{tr('historyEmptyTitle')}</b><p>{tr('historyEmptyBody')}</p><button className="primary-button small" onClick={() => setActive('Settings')}>{tr('connectAccount')} <ChevronRight size={15} /></button></div>}
               </section>
               <section className="panel quick-panel">
                 <div className="panel-heading"><div><span className="eyebrow">{tr('quickAccess')}</span><h3>{tr('toolsInsights')}</h3></div></div>
@@ -341,7 +341,7 @@ function App() {
             {!dataLoaded && <div className="loading-line"><span className="loading-orb" /> {tr('loadingData')}</div>}
           </section>}
 
-          {active === 'Match History' && <section className="page-section"><div className="eyebrow"><span className="eyebrow-line" /> {tr('matchAnalytics')}</div><h1>{tr('matchHistoryTitle')}</h1><p className="page-lead">{tr('matchHistoryLead')}</p><div className="panel coming-panel"><div className="coming-icon"><BarChart3 size={24} /></div><h3>{tr('noMatchData')}</h3><p>{tr('matchDataBody')}</p><button className="subtle-button" onClick={() => setActive('Settings')}>{tr('openSettings')} <ChevronRight size={15} /></button></div></section>}
+          {active === 'Match History' && <section className="page-section"><div className="eyebrow"><span className="eyebrow-line" /> {tr('matchAnalytics')}</div><h1>{tr('matchHistoryTitle')}</h1><p className="page-lead">{tr('matchHistoryLead')}</p>{riotProfile ? <div className="panel history-panel"><div className="panel-heading"><div><span className="eyebrow">{tr('connectedAs')}</span><h3>{riotProfile.riotId}</h3></div><span className="profile-level">{tr('profileLevel')} {riotProfile.summonerLevel}</span></div><div className="matches-list full">{riotProfile.matches.map((match) => <MatchRow key={match.matchId} match={match} champions={champions} patch={patch} tr={tr} formatDate={formatMatchDate} queueKey={queueKey} />)}</div></div> : <div className="panel coming-panel"><div className="coming-icon"><BarChart3 size={24} /></div><h3>{tr('noMatchData')}</h3><p>{tr('matchDataBody')}</p><button className="subtle-button" onClick={() => setActive('Settings')}>{tr('openSettings')} <ChevronRight size={15} /></button></div>}</section>}
 
           {active === 'Settings' && <section className="page-section"><div className="eyebrow"><span className="eyebrow-line" /> {tr('preferences')}</div><h1>{tr('nexusSettings')}</h1><p className="page-lead">{tr('settingsLead')}</p>
             <div className="settings-layout">
