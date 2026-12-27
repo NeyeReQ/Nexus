@@ -26,12 +26,23 @@ export type RiotMatch = {
   teamPosition: string
 }
 
+export type RiotLiveGame = {
+  gameId: number
+  gameStartTime: number
+  gameLength: number
+  gameMode: string
+  gameType: string
+  participants: Array<{ puuid: string; championId: number; teamId: number; profileIconId: number }>
+}
+
 export type RiotProfile = {
   riotId: string
+  puuid: string
   summonerLevel: number
   profileIconId: number
   ranks: RiotRank[]
   matches: RiotMatch[]
+  liveGame: RiotLiveGame | null
 }
 
 const platformRoutes: Record<RiotRegion, string> = {
@@ -105,6 +116,20 @@ type MatchDto = {
       kills: number; deaths: number; assists: number; teamPosition?: string
     }>
   }
+}
+
+type SpectatorDto = {
+  gameId: number
+  gameStartTime: number
+  gameLength: number
+  gameMode: string
+  gameType: string
+  participants: Array<{
+    puuid: string
+    championId: number
+    teamId: number
+    profileIconId: number
+  }>
 }
 
 export async function connectRiotAccount(input: { riotId: string; region: string }): Promise<RiotProfile> {
@@ -184,11 +209,22 @@ export async function connectRiotAccount(input: { riotId: string; region: string
     matches.push(...batchResults.filter((match): match is RiotMatch => match !== null))
   }
 
+  let liveGame: RiotLiveGame | null = null
+  try {
+    liveGame = await riotGet<SpectatorDto>(
+      `https://${platformHost}.api.riotgames.com/lol/spectator/v5/active-games/by-summoner/${encodeURIComponent(account.puuid)}`, key
+    )
+  } catch (error) {
+    if (!(error instanceof Error && error.message === 'RIOT_NOT_FOUND')) throw error
+  }
+
   return {
     riotId: account.gameName && account.tagLine ? `${account.gameName}#${account.tagLine}` : input.riotId.trim(),
+    puuid: account.puuid,
     summonerLevel: summoner.summonerLevel,
     profileIconId: summoner.profileIconId,
     ranks,
-    matches: matches.sort((a, b) => b.gameCreation - a.gameCreation)
+    matches: matches.sort((a, b) => b.gameCreation - a.gameCreation),
+    liveGame
   }
 }
