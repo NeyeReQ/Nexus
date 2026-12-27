@@ -130,6 +130,8 @@ function buildArguments(
       args[key] = enumValue(definition, ['all', 'emerald_plus', 'emerald+', 'platinum_plus', 'platinum+'], input.rank ?? 'all')
     } else if (/patch|version/.test(name)) {
       args[key] = input.patch ?? ''
+    } else if (/limit|count|per_page|pagesize|page_size/.test(name)) {
+      args[key] = 50
     } else if (/lang|locale/.test(name)) {
       args[key] = input.language ?? 'en'
     } else if (definition.default !== undefined) {
@@ -188,7 +190,10 @@ function getNumber(record: JsonRecord, keys: string[]): number | null {
   for (const key of keys) {
     const value = record[key]
     if (typeof value === 'number' && Number.isFinite(value)) return value
-    if (typeof value === 'string' && value.trim() && Number.isFinite(Number(value))) return Number(value)
+    if (typeof value === 'string' && value.trim()) {
+      const parsed = Number(value.replace('%', '').replace(',', '.'))
+      if (Number.isFinite(parsed)) return parsed
+    }
   }
   return null
 }
