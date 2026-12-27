@@ -1,56 +1,56 @@
 # NEXUS — League of Legends Companion
 
-NEXUS is a Windows desktop companion for League of Legends, built with Electron, React and TypeScript. Version 0.2.0 brings a more expressive League-inspired interface with animated gradients and four interface languages: Polish, English, Czech and German.
+NEXUS is a Windows desktop companion for League of Legends built with Electron, React and TypeScript. Version 0.3.0 adds a compact always-on-top static champion reference overlay, an improved four-language selector and post-game personal CS/min analysis.
 
 ## Current status
 
-**Preview build (v0.2.0).** The desktop shell, navigation, localized interface, champion explorer and static item/rune browser are implemented. The app downloads the current public Data Dragon version and localized champion, item and rune definitions. The manual matchup picker is a UI preview only; it does not calculate counters or win rates.
+**Preview build (v0.3.0).** The desktop app includes a localized champion, item and rune browser, an optional compact overlay for static champion data, Riot account data, ranked profile, personal match history and post-game analysis of the user's own CS/min and champion results.
 
-The dashboard, ranked profile, match history, automatic game detection and statistically grounded matchup/build recommendations are not active yet because the Riot API integration is not configured. No live match statistics are fabricated.
+The overlay is a static reference panel. It is not a live game-state tracker, does not read process memory and does not scout opponents. Live CS/min, objective timers, opponent labels such as "smurf", and live pick recommendations are deliberately not implemented. Riot's League policy does not allow third-party products to create an advantage using previously unavailable or deliberately hidden game information, or to make in-game decisions for the player.
+
+For global patch/role/rank tier lists and champion build statistics, NEXUS links to U.GG rather than copying or scraping third-party statistics. Its values, filters, patch, sample size and win rates are controlled by U.GG.
+
+## Features
+
+- Polish, English, Czech and German interface.
+- EUNE default region; region and language are stored locally.
+- Data Dragon localized champion list, icons, spell descriptions, items and runes.
+- Separate frameless, always-on-top static champion overlay, manually opened for a selected champion and lane.
+- Riot account integration using a locally encrypted developer key.
+- Own ranked profile, last 20 match records, K/D/A and game results.
+- Post-game CS/min and vision score from the user's own Match-V5 match records.
+- Personal champion summary (games, win rate and average CS/min) based only on downloaded own matches.
+- External links to U.GG global tier lists and champion build pages.
+- Windows NSIS installer built by GitHub Actions.
 
 ## Run locally
 
 Requirements: Node.js 20+ and npm.
-
-PowerShell may block the npm.ps1 script depending on its execution policy. On Windows PowerShell, use the .cmd shim:
 
 ```powershell
 npm.cmd install
 npm.cmd run dev
 ```
 
-Build distributable assets:
+Build the Windows installer:
 
 ```powershell
-npm.cmd run build
+npm.cmd run typecheck
 npm.cmd run dist:win
 ```
 
-## Current features
+## Riot API and account security
 
-- Interface in Polish, English, Czech and German; language choice is saved locally.
-- EUNE default region; region choice is saved locally.
-- Champion roster and portraits from Data Dragon, including localized champion names.
-- Searchable item catalog with official item icons, descriptions and shop prices.
-- Rune trees and rune descriptions from Data Dragon.
-- Manual champion matchup preview, clearly marked as non-statistical.
-- Local-only Riot ID field; the ID is not sent to Riot or any server in this preview.
-- Windows NSIS installer build through GitHub Actions.
+- Register this product in the Riot Developer Portal and use only a key approved for your use case.
+- The API key is stored locally using Electron safeStorage. Never commit or share the key, and never put it in renderer source code or a distributable binary.
+- Personal developer keys are temporary and expire; the user must refresh them through the Developer Portal.
+- Riot Sign On (RSO) is available only with an approved Production API key. The current app uses a Riot ID entered by the user with the locally stored API key; it does not claim RSO account authentication.
+- Data Dragon provides static game data; it does not supply aggregate ranked win rates or a global tier list.
 
-## Planned integration
+## Riot policy and overlay limitations
 
-- Riot Developer Portal registration and an approved production API key.
-- Secure account lookup through Riot Account-V1 and platform routing.
-- Match history ingestion through Match-V5 with caching and rate-limit handling.
-- Rank and league data through League-V4.
-- Aggregated champion statistics, builds and matchup data with patch, rank, region and sample size.
-- Live game / champion-select features only where permitted by Riot policy and supported APIs.
-- Automated updates, signing, accessibility and release QA.
+The overlay provides static champion data available before a match. It does not read game memory or the local client, does not reveal hidden opponent data, and does not provide in-game objective alerts or dynamic recommendations. Personal CS/min is calculated after completed games from the user's own match data.
 
-## Data and policy notes
+This product must be registered with Riot and include the Riot legal notice. Approval of a Developer Portal product/key is a separate Riot decision and is not guaranteed by this repository.
 
-- Never commit a Riot API key. Production secrets belong on a secure backend, not in the renderer or public repository.
-- Data Dragon provides static game assets and definitions; it does not provide ranked win rates or best builds.
-- Matchup and build recommendations must be computed from an adequate sample of match data and clearly show patch, rank, region and sample size.
-- Local League Client API endpoints are not an officially supported public integration. Do not rely on them for a public release without checking Riot's current policies.
-- NEXUS is an independent community project and is not endorsed by or affiliated with Riot Games.
+NEXUS is independent and is not endorsed by Riot Games.
