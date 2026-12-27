@@ -165,7 +165,7 @@ export default function App() {
             <div className="team-grid">{renderTeam(game.myTeam,t.myTeam,false)}{renderTeam(game.enemyTeam,t.enemyTeam,true)}</div>
             {game.phase==='InProgress'&&<div className="live-metrics"><div className="panel metric-card"><small>{t.cs}</small><b>{game.cs??'—'}</b></div><div className="panel metric-card"><small>{t.csm}</small><b>{game.csPerMinute?.toFixed(1)??'—'}</b></div><div className="panel metric-card"><small>{t.time}</small><b>{game.gameTimeSeconds===null?'—':`${Math.floor(game.gameTimeSeconds/60)}:${String(Math.floor(game.gameTimeSeconds%60)).padStart(2,'0')}`}</b></div></div>}
             <section className="panel matchup-analysis-panel"><div className="panel-heading"><div><span className="eyebrow">{t.analysis}</span><h3>{myChampion?.name??t.waiting} {enemyChampion?`vs ${enemyChampion.name}`:''}</h3></div><span className="demo-tag">OP.GG</span></div>
-              {analysisLoading&&<p>{t.loading}</p>}{analysisError&&<p className="error-text">{t.matchupError}</p>}
+              {analysisLoading&&<p>{t.loading}</p>}{analysisError&&<p className="error-text">{t.unavailableStats}</p>}
               {analysis&&<AnalysisDetails analysis={analysis} t={t}/>}
               {!myChampion&&<p>{t.noMatchup}</p>}
             </section>
