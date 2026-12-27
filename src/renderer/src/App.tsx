@@ -70,6 +70,7 @@ function App() {
   const [riotKeyBusy, setRiotKeyBusy] = useState(false)
   const [riotProfile, setRiotProfile] = useState<RiotProfile | null>(null)
   const [riotConnecting, setRiotConnecting] = useState(false)
+  const [liveGameRefreshing, setLiveGameRefreshing] = useState(false)
   const [riotError, setRiotError] = useState('')
   const [riotFeedback, setRiotFeedback] = useState('')
 
@@ -78,8 +79,29 @@ function App() {
 
   useEffect(() => {
     let cancelled = false
-    void window.nexus.getRiotKeyStatus().then((status) => {
-      if (!cancelled) setRiotKeyConfigured(status.configured)
+    void window.nexus.getRiotKeyStatus().then(async (status) => {
+      if (cancelled) return
+      setRiotKeyConfigured(status.configured)
+      if (status.configured && savedRiotId) {
+        setRiotConnecting(true)
+        try {
+          const profile = await window.nexus.connectRiot({ riotId: savedRiotId, region })
+          if (!cancelled) setRiotProfile(profile)
+        } catch (error) {
+          const code = error instanceof Error ? error.message : ''
+          const errorKeys: Record<string, MessageKey> = {
+            RIOT_KEY_MISSING: 'apiKeyMissing',
+            RIOT_KEY_REJECTED: 'riotKeyRejected',
+            RIOT_ACCOUNT_NOT_FOUND: 'riotAccountNotFound',
+            RIOT_RATE_LIMIT: 'riotRateLimit',
+            RIOT_NETWORK_ERROR: 'riotNetworkError',
+            RIOT_API_ERROR: 'riotApiError'
+          }
+          if (!cancelled) setRiotError(errorKeys[code] ?? 'riotApiError')
+        } finally {
+          if (!cancelled) setRiotConnecting(false)
+        }
+      }
     }).catch(() => {
       if (!cancelled) setRiotError('riotApiError')
     })
@@ -209,6 +231,21 @@ function App() {
     }
   }
 
+  const handleRefreshLiveGame = async () => {
+    if (!riotProfile) return
+    setLiveGameRefreshing(true)
+    setRiotError('')
+    try {
+      const liveGame = await window.nexus.refreshLiveGame({ puuid: riotProfile.puuid, region })
+      setRiotProfile((current) => current ? { ...current, liveGame } : current)
+    } catch (error) {
+      const code = error instanceof Error ? error.message : ''
+      setRiotError(code === 'RIOT_KEY_MISSING' ? 'apiKeyMissing' : code === 'RIOT_KEY_REJECTED' ? 'riotKeyRejected' : code === 'RIOT_RATE_LIMIT' ? 'riotRateLimit' : 'riotApiError')
+    } finally {
+      setLiveGameRefreshing(false)
+    }
+  }
+
   const soloRank = riotProfile?.ranks.find((rank) => rank.queueType === 'RANKED_SOLO_5x5')
   const soloGames = soloRank ? soloRank.wins + soloRank.losses : 0
   const soloWinRate = soloGames ? `${Math.round((soloRank!.wins / soloGames) * 100)}%` : '—'
@@ -298,7 +335,7 @@ function App() {
 
           {active === 'Live Game' && <section className="page-section">
             <div className="eyebrow"><span className="eyebrow-line" /> {tr('draftIntelligence')}</div><h1>{tr('championSelect')}</h1><p className="page-lead">{tr('draftLead')}</p>
-            {riotProfile?.liveGame ? <CurrentGameCard game={riotProfile.liveGame} champions={champions} patch={patch} tr={tr} /> : <div className="notice live-game-note"><div className="notice-icon"><Activity size={18} /></div><div><b>{tr('currentMatchup')}</b><p>{riotProfile ? tr('noLiveGame') : tr('connectedAccountNeeded')}</p></div></div>}
+            {riotProfile?.liveGame ? <CurrentGameCard game={riotProfile.liveGame} champions={champions} patch={patch} tr={tr} refreshing={liveGameRefreshing} onRefresh={() => void handleRefreshLiveGame()} /> : <div className="notice live-game-note"><div className="notice-icon"><Activity size={18} /></div><div><b>{tr('currentMatchup')}</b><p>{riotProfile ? tr('noLiveGame') : tr('connectedAccountNeeded')}</p></div>{riotProfile ? <button className="subtle-button" disabled={liveGameRefreshing} onClick={() => void handleRefreshLiveGame()}>{liveGameRefreshing ? tr('loading') : tr('updateLiveGame')}</button> : <button className="subtle-button" onClick={() => setActive('Settings')}>{tr('connectAccount')}</button>}</div>}
             <div className="draft-layout">
               <div className="panel draft-picker">
                 <div className="panel-heading"><div><span className="eyebrow">{tr('matchupLab')}</span><h3>{tr('buildMatchup')}</h3></div><span className="demo-tag">{tr('preview')}</span></div>
@@ -383,11 +420,13 @@ function StatCard({ icon: Icon, label, value, detail }: { icon: typeof Trophy; l
   return <div className="panel stat-card"><div className="stat-top"><span>{label}</span><Icon size={17} /></div><strong>{value}</strong><small>{detail}</small></div>
 }
 
-function CurrentGameCard({ game, champions, patch, tr }: {
+function CurrentGameCard({ game, champions, patch, tr, refreshing, onRefresh }: {
   game: RiotLiveGame
   champions: Champion[]
   patch: string
   tr: (key: MessageKey) => string
+  refreshing: boolean
+  onRefresh: () => void
 }) {
   const elapsed = `${Math.floor(game.gameLength / 60)}:${String(game.gameLength % 60).padStart(2, '0')}`
   const team = (teamId: number) => game.participants.filter((participant) => participant.teamId === teamId)
@@ -399,7 +438,7 @@ function CurrentGameCard({ game, champions, patch, tr }: {
     </div>
   }
   return <section className="panel current-game-card">
-    <div className="panel-heading"><div><span className="eyebrow">{tr('liveGameFound')}</span><h3>{tr('currentMatchup')}</h3></div><div className="live-game-meta"><span className="live-badge"><i /> {tr('liveStatus')}</span><span>{game.gameMode}</span><b>{tr('gameStarted')} {elapsed}</b></div></div>
+    <div className="panel-heading"><div><span className="eyebrow">{tr('liveGameFound')}</span><h3>{tr('currentMatchup')}</h3></div><div className="live-game-meta"><span className="live-badge"><i /> {tr('liveStatus')}</span><span>{game.gameMode}</span><b>{tr('gameStarted')} {elapsed}</b><button className="subtle-button" disabled={refreshing} onClick={onRefresh}>{refreshing ? tr('loading') : tr('updateLiveGame')}</button></div></div>
     <div className="live-teams">
       <div className="live-team blue"><h4>{tr('teamBlue')}</h4><div>{team(100).map(renderPlayer)}</div></div>
       <div className="live-team red"><h4>{tr('teamRed')}</h4><div>{team(200).map(renderPlayer)}</div></div>
