@@ -6,6 +6,7 @@ import {
   ScrollText, Languages
 } from 'lucide-react'
 import { ddragonLocales, languageOptions, t, type Language, type MessageKey } from './i18n'
+import type { RiotMatch, RiotProfile } from '../../main/riot-api'
 
 type Tab = 'Overview' | 'Live Game' | 'Champions' | 'Builds' | 'Match History' | 'Settings'
 type Champion = { id: string; name: string; title?: string; tags?: string[] }
@@ -64,9 +65,26 @@ function App() {
   const [dataError, setDataError] = useState(false)
   const [saveMessage, setSaveMessage] = useState(false)
   const [saveError, setSaveError] = useState(false)
+  const [riotKey, setRiotKey] = useState('')
+  const [riotKeyConfigured, setRiotKeyConfigured] = useState(false)
+  const [riotKeyBusy, setRiotKeyBusy] = useState(false)
+  const [riotProfile, setRiotProfile] = useState<RiotProfile | null>(null)
+  const [riotConnecting, setRiotConnecting] = useState(false)
+  const [riotError, setRiotError] = useState('')
+  const [riotFeedback, setRiotFeedback] = useState('')
 
   useEffect(() => { localStorage.setItem('nexus-language', language) }, [language])
   useEffect(() => { localStorage.setItem('nexus-region', region) }, [region])
+
+  useEffect(() => {
+    let cancelled = false
+    void window.nexus.getRiotKeyStatus().then((status) => {
+      if (!cancelled) setRiotKeyConfigured(status.configured)
+    }).catch(() => {
+      if (!cancelled) setRiotError('riotApiError')
+    })
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -128,17 +146,89 @@ function App() {
     runes: path.runes.filter((rune) => (rune.name + ' ' + rune.shortDesc).toLocaleLowerCase().includes(itemSearch.toLocaleLowerCase()))
   })).filter((path) => path.runes.length > 0), [runePaths, itemSearch])
 
-  const handleSaveRiotId = () => {
-    if (!summoner.includes('#') || !summoner.split('#')[0].trim() || !summoner.split('#')[1]?.trim()) {
-      setSaveMessage(false)
-      setSaveError(true)
-      return
+  const handleSaveRiotKey = async () => {
+    setRiotKeyBusy(true)
+    setRiotError('')
+    setRiotFeedback('')
+    try {
+      await window.nexus.saveRiotKey(riotKey)
+      setRiotKeyConfigured(true)
+      setRiotKey('')
+      setRiotFeedback('apiKeyStored')
+    } catch (error) {
+      const code = error instanceof Error ? error.message : ''
+      setRiotError(code === 'RIOT_INVALID_KEY_FORMAT' ? 'riotKeyFormat' : 'riotEncryptionError')
+    } finally {
+      setRiotKeyBusy(false)
     }
-    const clean = summoner.trim()
-    localStorage.setItem('nexus-riot-id', clean)
-    setSavedRiotId(clean)
-    setSaveError(false)
-    setSaveMessage(true)
+  }
+
+  const handleClearRiotKey = async () => {
+    setRiotKeyBusy(true)
+    setRiotError('')
+    setRiotFeedback('')
+    try {
+      await window.nexus.clearRiotKey()
+      setRiotKeyConfigured(false)
+      setRiotProfile(null)
+      setRiotFeedback('apiKeyCleared')
+    } catch {
+      setRiotError('riotApiError')
+    } finally {
+      setRiotKeyBusy(false)
+    }
+  }
+
+  const handleConnectRiot = async () => {
+    setRiotConnecting(true)
+    setRiotError('')
+    setRiotFeedback('')
+    try {
+      const result = await window.nexus.connectRiot({ riotId: summoner.trim(), region })
+      setRiotProfile(result)
+      setSummoner(result.riotId)
+      setSavedRiotId(result.riotId)
+      localStorage.setItem('nexus-riot-id', result.riotId)
+      setSaveError(false)
+      setSaveMessage(false)
+    } catch (error) {
+      const code = error instanceof Error ? error.message : ''
+      const errorKeys: Record<string, MessageKey> = {
+        RIOT_KEY_MISSING: 'apiKeyMissing',
+        RIOT_INVALID_ID: 'riotIdInvalid',
+        RIOT_KEY_REJECTED: 'riotKeyRejected',
+        RIOT_ACCOUNT_NOT_FOUND: 'riotAccountNotFound',
+        RIOT_SUMMONER_NOT_FOUND: 'riotSummonerNotFound',
+        RIOT_RATE_LIMIT: 'riotRateLimit',
+        RIOT_NETWORK_ERROR: 'riotNetworkError',
+        RIOT_API_ERROR: 'riotApiError'
+      }
+      setRiotError(errorKeys[code] ?? 'riotApiError')
+    } finally {
+      setRiotConnecting(false)
+    }
+  }
+
+  const soloRank = riotProfile?.ranks.find((rank) => rank.queueType === 'RANKED_SOLO_5x5')
+  const soloGames = soloRank ? soloRank.wins + soloRank.losses : 0
+  const soloWinRate = soloGames ? `${Math.round((soloRank!.wins / soloGames) * 100)}%` : '—'
+  const mostPlayedChampionId = riotProfile?.matches.reduce((counts, match) => {
+    counts[match.championId] = (counts[match.championId] ?? 0) + 1
+    return counts
+  }, {} as Record<number, number>)
+  const mostPlayedChampion = mostPlayedChampionId
+    ? champions.find((champion) => Number(champion.key) === Number(Object.entries(mostPlayedChampionId).sort((a, b) => b[1] - a[1])[0]?.[0]))?.name
+    : undefined
+  const formatMatchDate = (timestamp: number) => new Date(timestamp).toLocaleDateString(
+    language === 'de' ? 'de-DE' : language === 'cs' ? 'cs-CZ' : language === 'pl' ? 'pl-PL' : 'en-US',
+    { day: '2-digit', month: 'short' }
+  )
+  const queueKey = (queueId: number): MessageKey => {
+    if (queueId === 420) return 'queueSolo'
+    if (queueId === 440) return 'queueFlex'
+    if (queueId === 450) return 'queueAram'
+    if (queueId === 400 || queueId === 430) return 'queueDraft'
+    return 'queueOther'
   }
 
   return (
