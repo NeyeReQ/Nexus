@@ -1,56 +1,43 @@
 # NEXUS — League of Legends Companion
 
-NEXUS is a Windows desktop companion for League of Legends built with Electron, React and TypeScript. Version 0.3.0 adds a compact always-on-top static champion reference overlay, an improved four-language selector and post-game personal CS/min analysis.
+NEXUS 0.4.0 is a Windows desktop companion inspired by the automatic workflow of Porofessor and Blitz.gg. It does not require the user's Riot API key, Riot ID, account password or account login.
 
-## Current status
+## What it does
 
-**Preview build (v0.3.0).** The desktop app includes a localized champion, item and rune browser, an optional compact overlay for static champion data, Riot account data, ranked profile, personal match history and post-game analysis of the user's own CS/min and champion results.
+- Detects the local League of Legends client automatically on Windows.
+- Detects the client game-flow phase and reads champion selections and assigned lane roles from the local League Client API.
+- Opens a separate always-on-top game overlay automatically when champion select starts (can be disabled in Settings).
+- Shows both teams' available champion picks, the detected lane matchup and public champion statistics.
+- Fetches lane meta, win rate, pick rate, ban rate, tier and champion/build analysis from OP.GG's public MCP service.
+- During an active game, reads the player's own CS and game time from Riot's Live Client Data API and calculates live CS/min.
+- Uses Data Dragon for champion portraits and current patch version.
+- Supports Polish, English, Czech and German, and regional meta filters.
 
-The overlay is a static reference panel. It is not a live game-state tracker, does not read process memory and does not scout opponents. Live CS/min, objective timers, opponent labels such as "smurf", and live pick recommendations are deliberately not implemented. Riot's League policy does not allow third-party products to create an advantage using previously unavailable or deliberately hidden game information, or to make in-game decisions for the player.
+## Data sources and architecture
 
-For global patch/role/rank tier lists and champion build statistics, NEXUS links to U.GG rather than copying or scraping third-party statistics. Its values, filters, patch, sample size and win rates are controlled by U.GG.
+- Local game detection: on Windows, NEXUS reads the League Client UX process command line to discover the local League Client API port and authentication token. It then calls local game-flow and champion-select endpoints over localhost HTTPS. It does not read process memory or inspect game files.
+- Live game stats: NEXUS uses the documented Live Client Data API on localhost for the active player's current CS and game clock.
+- Public meta: NEXUS connects to the OP.GG MCP endpoint at https://mcp-api.op.gg/mcp using Streamable HTTP and discovers available tools dynamically. Meta results are cached briefly to avoid repeated requests.
+- Static assets: champion portraits and current patch version come from Riot Data Dragon.
 
-## Features
+The OP.GG service is an external dependency. If it is unavailable or changes its tool schema, NEXUS will show that statistics are unavailable rather than generating or guessing values.
 
-- Polish, English, Czech and German interface.
-- EUNE default region; region and language are stored locally.
-- Data Dragon localized champion list, icons, spell descriptions, items and runes.
-- Separate frameless, always-on-top static champion overlay, manually opened for a selected champion and lane.
-- Riot account integration using a locally encrypted developer key.
-- Own ranked profile, last 20 match records, K/D/A and game results.
-- Post-game CS/min and vision score from the user's own Match-V5 match records.
-- Personal champion summary (games, win rate and average CS/min) based only on downloaded own matches.
-- External links to U.GG global tier lists and champion build pages.
-- Windows NSIS installer built by GitHub Actions.
+## Important limitations
+
+The League Client API is not a supported public API and Riot does not guarantee its stability. Endpoints and their use should be disclosed when registering the product in the Riot Developer Portal. This preview build has not been represented as approved or endorsed by Riot Games. Check Riot's current third-party application policy and obtain any required approval before distributing the app publicly.
+
+NEXUS only displays champion selections and other information exposed by the local client. It does not attempt to reveal hidden champion picks, identify players hidden by the game, read game memory, inject into the game, automate gameplay, or issue actions on the player's behalf. It does not currently attach player-specific smurf / good-CS labels to opponents.
 
 ## Run locally
 
-Requirements: Node.js 20+ and npm.
+Requirements: Node.js 22+ and npm.
 
-```powershell
-npm.cmd install
-npm.cmd run dev
-```
+Install dependencies with npm install, then run npm run dev.
 
-Build the Windows installer:
+Build and type-check with npm run typecheck and npm run dist:win.
 
-```powershell
-npm.cmd run typecheck
-npm.cmd run dist:win
-```
+A Windows NSIS installer is also built by GitHub Actions on pushes to main.
 
-## Riot API and account security
+## License and affiliation
 
-- Register this product in the Riot Developer Portal and use only a key approved for your use case.
-- The API key is stored locally using Electron safeStorage. Never commit or share the key, and never put it in renderer source code or a distributable binary.
-- Personal developer keys are temporary and expire; the user must refresh them through the Developer Portal.
-- Riot Sign On (RSO) is available only with an approved Production API key. The current app uses a Riot ID entered by the user with the locally stored API key; it does not claim RSO account authentication.
-- Data Dragon provides static game data; it does not supply aggregate ranked win rates or a global tier list.
-
-## Riot policy and overlay limitations
-
-The overlay provides static champion data available before a match. It does not read game memory or the local client, does not reveal hidden opponent data, and does not provide in-game objective alerts or dynamic recommendations. Personal CS/min is calculated after completed games from the user's own match data.
-
-This product must be registered with Riot and include the Riot legal notice. Approval of a Developer Portal product/key is a separate Riot decision and is not guaranteed by this repository.
-
-NEXUS is independent and is not endorsed by Riot Games.
+NEXUS is an independent community project and is not affiliated with, endorsed, sponsored or specifically approved by Riot Games, OP.GG or U.GG. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.
