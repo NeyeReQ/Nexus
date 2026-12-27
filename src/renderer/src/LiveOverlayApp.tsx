@@ -173,7 +173,9 @@ export default function LiveOverlayApp() {
               <div><small>{t.tier}</small><b>{analysis.tier || '—'}</b></div>
               <div><small>{t.win}</small><b>{showStats ? `${analysis.winRate!.toFixed(1)}%` : '—'}</b></div>
               <div><small>{t.pick}</small><b>{analysis.pickRate === null ? '—' : `${analysis.pickRate.toFixed(1)}%`}</b></div>
+              <div><small>VS WIN</small><b>{analysis.matchupWinRate === null ? '—' : `${analysis.matchupWinRate.toFixed(1)}%`}</b></div>
             </div>
+            {analysis.matchupTip && <div className="live-overlay-items"><small>{t.matchup}</small><p>{analysis.matchupTip}</p>{analysis.playStyle && <p>{analysis.playStyle}</p>}</div>}
             {analysis.buildItems.length > 0 && <div className="live-overlay-items"><small>{t.items}</small><p>{analysis.buildItems.slice(0, 6).join(' · ')}</p></div>}
           </>}
           {!analysis && !analysisLoading && !analysisError && <p className="live-overlay-meta-error">{t.unavailable}</p>}
