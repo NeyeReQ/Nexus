@@ -1,16 +1,16 @@
-import type { RiotLiveGame, RiotProfile } from '../../main/riot-api'
+import type { NexusGameState } from '../../main/game-client'
+import type { MetaChampion, ChampionAnalysis } from '../../main/meta-provider'
 
 declare global {
   interface Window {
     nexus: {
       appVersion: string
       platform: string
-      getRiotKeyStatus: () => Promise<{ configured: boolean; encryptionAvailable: boolean }>
-      saveRiotKey: (key: string) => Promise<{ configured: boolean }>
-      clearRiotKey: () => Promise<{ configured: boolean }>
-      connectRiot: (input: { riotId: string; region: string }) => Promise<RiotProfile>
-      refreshLiveGame: (input: { puuid: string; region: string }) => Promise<RiotLiveGame | null>
-      openOverlay: (input: { championId: string; language: string; role: string; patch: string }) => Promise<{ opened: boolean }>
+      getGameState: () => Promise<NexusGameState>
+      onGameState: (callback: (state: NexusGameState) => void) => () => void
+      getLaneMeta: (input: { lane: 'TOP' | 'JUNGLE' | 'MID' | 'ADC' | 'SUPPORT'; region: string; patch?: string }) => Promise<MetaChampion[]>
+      getChampionAnalysis: (input: { champion: string; lane: 'TOP' | 'JUNGLE' | 'MID' | 'ADC' | 'SUPPORT'; region: string; patch?: string; enemy?: string }) => Promise<ChampionAnalysis>
+      openGameOverlay: (input: { language: string; region: string }) => Promise<{ opened: boolean }>
       closeOverlay: () => Promise<{ closed: boolean }>
     }
   }
