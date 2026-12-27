@@ -23,7 +23,7 @@ ipcMain.handle('overlay:open', (_event, input: { championId?: unknown; language?
   const championId = typeof input?.championId === 'string' && /^[A-Za-z0-9]+$/.test(input.championId) ? input.championId : 'Ahri'
   const language = input?.language === 'en' || input?.language === 'cs' || input?.language === 'de' ? input.language : 'pl'
   const role = typeof input?.role === 'string' && ['TOP', 'JUNGLE', 'MID', 'ADC', 'SUPPORT'].includes(input.role) ? input.role : 'MID'
-  const patch = typeof input?.patch === 'string' && /^\\d+\\.\\d+\\.\\d+$/.test(input.patch) ? input.patch : ''
+  const patch = typeof input?.patch === 'string' && /^\d+\.\d+\.\d+$/.test(input.patch) ? input.patch : ''
   if (overlayWindow && !overlayWindow.isDestroyed()) {
     overlayWindow.close()
     overlayWindow = null
