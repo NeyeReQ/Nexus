@@ -20,7 +20,7 @@ function broadcastGameState(state: NexusGameState): void {
 }
 
 async function pollGameState(): Promise<void> {
-  if (polling || app.isQuitting) return
+  if (polling || !app.isReady()) return
   polling = true
   try {
     const next = await detectGameState(latestGameState)
