@@ -24,6 +24,9 @@ export type RiotMatch = {
   deaths: number
   assists: number
   teamPosition: string
+  cs: number
+  csPerMinute: number
+  visionScore: number
 }
 
 export type RiotLiveGame = {
@@ -135,6 +138,7 @@ type MatchDto = {
     participants: Array<{
       puuid: string; championId: number; win: boolean
       kills: number; deaths: number; assists: number; teamPosition?: string
+      totalMinionsKilled?: number; neutralMinionsKilled?: number; visionScore?: number
     }>
   }
 }
@@ -220,7 +224,12 @@ export async function connectRiotAccount(input: { riotId: string; region: string
           kills: participant.kills,
           deaths: participant.deaths,
           assists: participant.assists,
-          teamPosition: participant.teamPosition || ''
+          teamPosition: participant.teamPosition || '',
+          cs: (participant.totalMinionsKilled ?? 0) + (participant.neutralMinionsKilled ?? 0),
+          csPerMinute: match.info.gameDuration > 0
+            ? ((participant.totalMinionsKilled ?? 0) + (participant.neutralMinionsKilled ?? 0)) / (match.info.gameDuration / 60)
+            : 0,
+          visionScore: participant.visionScore ?? 0
         } satisfies RiotMatch
       } catch (error) {
         if (error instanceof Error && error.message === 'RIOT_RATE_LIMIT') throw error
