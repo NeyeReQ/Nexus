@@ -181,7 +181,7 @@ export async function detectGameState(previous?: NexusGameState | null): Promise
       enemyChampionId = findEnemyForRole(enemyTeam, myRole)
     } else if (phase === 'InProgress') {
       const liveStats = await readLivePlayerStats()
-      const cachedDraft = previous && ['ChampSelect', 'GameStart', 'InProgress'].includes(previous.phase)
+      const cachedDraft = previous && ['ChampSelect', 'GameStart', 'WaitingForStats', 'InProgress'].includes(previous.phase)
         ? previous
         : null
       return {
