@@ -101,6 +101,8 @@ export default function OverlayApp() {
 
   const rating = (value: number) => '▰'.repeat(Math.max(0, Math.min(5, value))) + '▱'.repeat(5 - Math.max(0, Math.min(5, value)))
   const imageBase = patch ? `https://ddragon.leagueoflegends.com/cdn/${patch}/img/` : ''
+  const rolePath: Record<string, string> = { TOP: 'top', JUNGLE: 'jungle', MID: 'mid', ADC: 'adc', SUPPORT: 'support' }
+  const championSlug = championId.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
   return (
     <main className="overlay-shell">
@@ -165,6 +167,7 @@ export default function OverlayApp() {
           <section className="overlay-section overlay-lore">
             <div className="overlay-section-title"><BookOpen size={14} /> {tr('overlayLore')}</div>
             <p>{cleanDescription(champion.blurb || champion.lore)}</p>
+            <a className="overlay-ugg-link" href={`https://u.gg/lol/champions/${championSlug}/build/${rolePath[role] || 'mid'}`} target="_blank" rel="noreferrer"><BookOpen size={13} /> {tr('openUgg')}</a>
           </section>
         </div>
         <footer className="overlay-footer">{tr('overlayPolicyNote')} · {tr('riotLegalNotice')}</footer>
