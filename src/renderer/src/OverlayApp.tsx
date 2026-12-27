@@ -55,7 +55,7 @@ export default function OverlayApp() {
   const [champion, setChampion] = useState<ChampionDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
-  const tr = (key: 'overlayStaticTitle' | 'overlayStats' | 'overlayAttack' | 'overlayDefense' | 'overlayMagic' | 'overlayDifficulty' | 'overlayAbilities' | 'overlayPassive' | 'overlayLore' | 'overlayPatch' | 'overlayPolicyNote' | 'overlayLoading' | 'overlayError' | 'overlayClose') => t(language, key)
+  const tr = (key: 'overlayStaticTitle' | 'overlayStats' | 'overlayAttack' | 'overlayDefense' | 'overlayMagic' | 'overlayDifficulty' | 'overlayAbilities' | 'overlayPassive' | 'overlayLore' | 'overlayPatch' | 'overlayPolicyNote' | 'overlayLoading' | 'overlayError' | 'overlayClose' | 'openUgg' | 'riotLegalNotice') => t(language, key)
 
   useEffect(() => {
     document.documentElement.classList.add('overlay-mode')
