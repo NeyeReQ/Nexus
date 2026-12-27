@@ -63,6 +63,7 @@ function App() {
   const [dataLoaded, setDataLoaded] = useState(false)
   const [dataError, setDataError] = useState(false)
   const [saveMessage, setSaveMessage] = useState(false)
+  const [saveError, setSaveError] = useState(false)
 
   useEffect(() => { localStorage.setItem('nexus-language', language) }, [language])
   useEffect(() => { localStorage.setItem('nexus-region', region) }, [region])
@@ -76,6 +77,7 @@ function App() {
         const versions = await versionsResponse.json() as string[]
         const latest = versions[0]
         const locale = ddragonLocales[language]
+        const sortLocale: Record<Language, string> = { pl: 'pl-PL', en: 'en-US', cs: 'cs-CZ', de: 'de-DE' }
         const base = `https://ddragon.leagueoflegends.com/cdn/${latest}/data/${locale}/`
         const [championResponse, itemResponse, runeResponse] = await Promise.all([
           fetch(base + 'champion.json'), fetch(base + 'item.json'), fetch(base + 'runesReforged.json')
@@ -88,14 +90,14 @@ function App() {
         ])
         if (cancelled) return
         setPatch(latest)
-        setChampions(Object.values(championPayload.data).sort((a, b) => a.name.localeCompare(b.name, locale)))
+        setChampions(Object.values(championPayload.data).sort((a, b) => a.name.localeCompare(b.name, sortLocale[language])))
         const mappedItems = Object.entries(itemPayload.data)
           .filter(([, value]) => value.gold?.purchasable && value.gold.total > 0 && !value.hideFromAll && value.maps?.['11'] !== false)
           .map(([id, value]) => ({
             id, name: value.name, description: value.description.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(),
             image: value.image.full, plaintext: value.plaintext || '', total: value.gold.total
           }))
-          .sort((a, b) => a.name.localeCompare(b.name, locale))
+          .sort((a, b) => a.name.localeCompare(b.name, sortLocale[language]))
         setItems(mappedItems)
         setRunePaths(runePayload.map((path) => ({
           id: path.id, name: path.name, icon: path.icon, runes: path.slots.flatMap((slot) => slot.runes)
@@ -129,11 +131,13 @@ function App() {
   const handleSaveRiotId = () => {
     if (!summoner.includes('#') || !summoner.split('#')[0].trim() || !summoner.split('#')[1]?.trim()) {
       setSaveMessage(false)
+      setSaveError(true)
       return
     }
     const clean = summoner.trim()
     localStorage.setItem('nexus-riot-id', clean)
     setSavedRiotId(clean)
+    setSaveError(false)
     setSaveMessage(true)
   }
 
@@ -143,7 +147,7 @@ function App() {
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark"><Swords size={21} strokeWidth={2.5} /><span className="brand-glint" /></div>
-          <div><strong>NEXUS</strong><span>LEAGUE COMPANION</span></div>
+          <div><strong>NEXUS</strong><span>{tr('brandSubtitle')}</span></div>
         </div>
         <div className="nav-caption">{tr('workspace')}</div>
         <nav>
@@ -166,7 +170,7 @@ function App() {
           <div className="top-actions">
             <label className="language-select" title={tr('language')}><Languages size={14} /><select aria-label={tr('language')} value={language} onChange={(e) => setLanguage(e.target.value as Language)}>{languageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><ChevronDown size={12} /></label>
             <label className="region-select" title={tr('platform')}><span className="status-dot" /><select aria-label={tr('platform')} value={region} onChange={(e) => setRegion(e.target.value)}>{regions.map((item) => <option key={item.value} value={item.value}>{item.value}</option>)}</select><ChevronDown size={13} /></label>
-            <button className="icon-button" aria-label="Notifications" title="Nexus"><Bell size={17} /></button>
+            <button className="icon-button" aria-label={tr('notifications')} title={tr('notifications')} onClick={() => { setShowNotice(true); setActive('Overview') }}><Bell size={17} /></button>
             <div className="top-avatar">N</div>
           </div>
         </header>
@@ -178,7 +182,7 @@ function App() {
               <div className="patch-card"><span className="patch-icon"><Shield size={17} /></span><div><small>{tr('gameData')}</small><b>{patch}</b><span>{tr('staticReference')}</span></div><span className={`patch-live ${dataLoaded ? 'is-ready' : ''}`}>{dataLoaded ? tr('connected') : tr('loading')}</span></div>
             </section>
 
-            {showNotice && <div className="notice"><div className="notice-icon"><CircleHelp size={18} /></div><div><b>{tr('previewTitle')}</b><p>{tr('previewBody')}</p></div><button onClick={() => setShowNotice(false)} aria-label="Dismiss"><X size={16} /></button></div>}
+            {showNotice && <div className="notice"><div className="notice-icon"><CircleHelp size={18} /></div><div><b>{tr('previewTitle')}</b><p>{tr('previewBody')}</p></div><button onClick={() => setShowNotice(false)} aria-label={tr('dismiss')} title={tr('dismiss')}><X size={16} /></button></div>}
 
             <div className="section-heading"><div><span className="eyebrow">{tr('dashboard')}</span><h2>{tr('performance')}</h2></div><button className="subtle-button" onClick={() => setActive('Settings')}><Settings size={15} /> {tr('configure')}</button></div>
             <div className="stat-grid">
@@ -251,7 +255,7 @@ function App() {
 
           {active === 'Settings' && <section className="page-section"><div className="eyebrow"><span className="eyebrow-line" /> {tr('preferences')}</div><h1>{tr('nexusSettings')}</h1><p className="page-lead">{tr('settingsLead')}</p>
             <div className="settings-layout">
-              <div className="panel settings-card"><div className="settings-card-heading"><span className="settings-icon"><Shield size={17} /></span><h3>{tr('riotAccount')}</h3></div><p>{tr('riotAccountBody')}</p><label>{tr('riotId')}</label><input className="field" value={summoner} onChange={(e) => { setSummoner(e.target.value); setSaveMessage(false) }} placeholder={tr('riotIdPlaceholder')} /><label>{tr('platform')}</label><select className="field" value={region} onChange={(e) => setRegion(e.target.value)}>{regions.map((item) => <option key={item.value} value={item.value}>{tr(item.key)}</option>)}</select><button className="primary-button" onClick={handleSaveRiotId}>{tr('saveLocally')} <ChevronRight size={15} /></button>{saveMessage && <div className="save-feedback"><Sparkles size={14} /> {tr('savedLocally')}</div>}<small className="field-note">{tr('riotApiNote')}</small></div>
+              <div className="panel settings-card"><div className="settings-card-heading"><span className="settings-icon"><Shield size={17} /></span><h3>{tr('riotAccount')}</h3></div><p>{tr('riotAccountBody')}</p><label>{tr('riotId')}</label><input className="field" value={summoner} onChange={(e) => { setSummoner(e.target.value); setSaveMessage(false) }} placeholder={tr('riotIdPlaceholder')} /><label>{tr('platform')}</label><select className="field" value={region} onChange={(e) => setRegion(e.target.value)}>{regions.map((item) => <option key={item.value} value={item.value}>{tr(item.key)}</option>)}</select><button className="primary-button" onClick={handleSaveRiotId}>{tr('saveLocally')} <ChevronRight size={15} /></button>{saveMessage && <div className="save-feedback"><Sparkles size={14} /> {tr('savedLocally')}</div>}{saveError && <div className="save-error">{tr('riotIdInvalid')}</div>}<small className="field-note">{tr('riotApiNote')}</small></div>
               <div className="panel settings-card"><div className="settings-card-heading"><span className="settings-icon"><Globe2 size={17} /></span><h3>{tr('appSettings')}</h3></div>
                 <div className="setting-row"><span><b>{tr('language')}</b><small>{tr('languageDescription')}</small></span><select className="inline-select" value={language} onChange={(e) => setLanguage(e.target.value as Language)}>{languageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
                 <div className="setting-row"><span><b>{tr('appVersion')}</b><small>{tr('installedBuild')}</small></span><strong>0.2.0</strong></div>
