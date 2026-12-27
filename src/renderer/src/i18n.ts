@@ -66,7 +66,7 @@ const messages = {
     titleOverview: 'Przegląd', titleLiveGame: 'Analiza gry', titleChampions: 'Bohaterowie', titleBuilds: 'Przedmioty i runy',
     titleMatchHistory: 'Historia meczów', titleSettings: 'Ustawienia',
     riotApiNote: 'Klucz API jest przechowywany lokalnie w postaci zaszyfrowanej.',
-    liveGameFound: 'WYKRYTA AKTYWNA GRA', noLiveGame: 'Nie wykryto aktualnej gry na tym koncie.', gameStarted: 'Czas trwania', teamBlue: 'DRUŻYNA NIEBIESKA', teamRed: 'DRUŻYNA CZERWONA', currentMatchup: 'Skład aktualnej gry', connectedAccountNeeded: 'Połącz konto Riot, aby sprawdzić, czy trwa aktualnie gra.', updateLiveGame: 'Odśwież przez ponowne połączenie', liveStatus: 'NA ŻYWO', officialData: 'Oficjalne dane gry', patchVersion: 'Wersja gry', currentLanguage: 'Język'
+    liveGameFound: 'WYKRYTA AKTYWNA GRA', noLiveGame: 'Nie wykryto aktualnej gry na tym koncie.', gameStarted: 'Czas trwania', teamBlue: 'DRUŻYNA NIEBIESKA', teamRed: 'DRUŻYNA CZERWONA', currentMatchup: 'Skład aktualnej gry', connectedAccountNeeded: 'Połącz konto Riot, aby sprawdzić, czy trwa aktualnie gra.', updateLiveGame: 'Sprawdź ponownie', liveStatus: 'NA ŻYWO', officialData: 'Oficjalne dane gry', patchVersion: 'Wersja gry', currentLanguage: 'Język'
   },
   en: {
     brandSubtitle: 'LEAGUE COMPANION', notifications: 'Notifications', dismiss: 'Dismiss',
@@ -119,7 +119,7 @@ const messages = {
     titleOverview: 'Overview', titleLiveGame: 'Live analysis', titleChampions: 'Champions', titleBuilds: 'Items & Runes',
     titleMatchHistory: 'Match History', titleSettings: 'Settings',
     riotApiNote: 'The API key is stored locally in encrypted form.',
-    liveGameFound: 'ACTIVE GAME DETECTED', noLiveGame: 'No active game was found for this account.', gameStarted: 'Game duration', teamBlue: 'BLUE TEAM', teamRed: 'RED TEAM', currentMatchup: 'Current game composition', connectedAccountNeeded: 'Connect your Riot account to check whether a game is currently in progress.', updateLiveGame: 'Refresh by reconnecting', liveStatus: 'LIVE', officialData: 'Official game data', patchVersion: 'Game version', currentLanguage: 'Language'
+    liveGameFound: 'ACTIVE GAME DETECTED', noLiveGame: 'No active game was found for this account.', gameStarted: 'Game duration', teamBlue: 'BLUE TEAM', teamRed: 'RED TEAM', currentMatchup: 'Current game composition', connectedAccountNeeded: 'Connect your Riot account to check whether a game is currently in progress.', updateLiveGame: 'Check again', liveStatus: 'LIVE', officialData: 'Official game data', patchVersion: 'Game version', currentLanguage: 'Language'
   },
   cs: {
     brandSubtitle: 'PRŮVODCE LEAGUE', notifications: 'Oznámení', dismiss: 'Zavřít',
@@ -172,7 +172,7 @@ const messages = {
     titleOverview: 'Přehled', titleLiveGame: 'Analýza hry', titleChampions: 'Šampioni', titleBuilds: 'Předměty a runy',
     titleMatchHistory: 'Historie zápasů', titleSettings: 'Nastavení',
     riotApiNote: 'Klíč API je uložen lokálně v zašifrované podobě.',
-    liveGameFound: 'ZJIŠTĚNA AKTIVNÍ HRA', noLiveGame: 'U tohoto účtu nebyla nalezena aktivní hra.', gameStarted: 'Délka hry', teamBlue: 'MODRÝ TÝM', teamRed: 'ČERVENÝ TÝM', currentMatchup: 'Sestava aktuální hry', connectedAccountNeeded: 'Připojte účet Riot a ověřte, zda právě probíhá hra.', updateLiveGame: 'Obnovit opětovným připojením', liveStatus: 'ŽIVĚ', officialData: 'Oficiální herní data', patchVersion: 'Verze hry', currentLanguage: 'Jazyk'
+    liveGameFound: 'ZJIŠTĚNA AKTIVNÍ HRA', noLiveGame: 'U tohoto účtu nebyla nalezena aktivní hra.', gameStarted: 'Délka hry', teamBlue: 'MODRÝ TÝM', teamRed: 'ČERVENÝ TÝM', currentMatchup: 'Sestava aktuální hry', connectedAccountNeeded: 'Připojte účet Riot a ověřte, zda právě probíhá hra.', updateLiveGame: 'Zkontrolovat znovu', liveStatus: 'ŽIVĚ', officialData: 'Oficiální herní data', patchVersion: 'Verze hry', currentLanguage: 'Jazyk'
   },
   de: {
     brandSubtitle: 'LEAGUE-BEGLEITER', notifications: 'Benachrichtigungen', dismiss: 'Schließen',
@@ -225,7 +225,7 @@ const messages = {
     titleOverview: 'Übersicht', titleLiveGame: 'Spielanalyse', titleChampions: 'Champions', titleBuilds: 'Items & Runen',
     titleMatchHistory: 'Spielverlauf', titleSettings: 'Einstellungen',
     riotApiNote: 'Der API-Schlüssel wird lokal verschlüsselt gespeichert.',
-    liveGameFound: 'AKTIVES SPIEL ERKANNT', noLiveGame: 'Für dieses Konto wurde kein aktives Spiel gefunden.', gameStarted: 'Spieldauer', teamBlue: 'BLAUES TEAM', teamRed: 'ROTES TEAM', currentMatchup: 'Zusammenstellung des aktuellen Spiels', connectedAccountNeeded: 'Verbinde dein Riot-Konto, um zu prüfen, ob gerade ein Spiel läuft.', updateLiveGame: 'Durch erneutes Verbinden aktualisieren', liveStatus: 'LIVE', officialData: 'Offizielle Spieldaten', patchVersion: 'Spielversion', currentLanguage: 'Sprache'
+    liveGameFound: 'AKTIVES SPIEL ERKANNT', noLiveGame: 'Für dieses Konto wurde kein aktives Spiel gefunden.', gameStarted: 'Spieldauer', teamBlue: 'BLAUES TEAM', teamRed: 'ROTES TEAM', currentMatchup: 'Zusammenstellung des aktuellen Spiels', connectedAccountNeeded: 'Verbinde dein Riot-Konto, um zu prüfen, ob gerade ein Spiel läuft.', updateLiveGame: 'Erneut prüfen', liveStatus: 'LIVE', officialData: 'Offizielle Spieldaten', patchVersion: 'Spielversion', currentLanguage: 'Sprache'
   }
 } as const
 
