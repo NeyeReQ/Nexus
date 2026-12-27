@@ -9,7 +9,7 @@ import { ddragonLocales, languageOptions, t, type Language, type MessageKey } fr
 import type { RiotMatch, RiotProfile } from '../../main/riot-api'
 
 type Tab = 'Overview' | 'Live Game' | 'Champions' | 'Builds' | 'Match History' | 'Settings'
-type Champion = { id: string; name: string; title?: string; tags?: string[] }
+type Champion = { id: string; key: string; name: string; title?: string; tags?: string[] }
 type GameItem = { id: string; name: string; description: string; image: string; plaintext: string; total: number }
 type Rune = { id: number; name: string; icon: string; shortDesc: string; longDesc: string }
 type RunePath = { id: number; name: string; icon: string; runes: Rune[] }
@@ -131,7 +131,7 @@ function App() {
     return () => { cancelled = true }
   }, [language])
 
-  const fallbackChampions: Champion[] = [{ id: 'Katarina', name: 'Katarina' }, { id: 'Yasuo', name: 'Yasuo' }]
+  const fallbackChampions: Champion[] = [{ id: 'Katarina', key: '55', name: 'Katarina' }, { id: 'Yasuo', key: '157', name: 'Yasuo' }]
   const championOptions = champions.length ? champions : fallbackChampions
   const filteredChampions = useMemo(
     () => champions.filter((champion) => champion.name.toLocaleLowerCase().includes(search.toLocaleLowerCase())),
