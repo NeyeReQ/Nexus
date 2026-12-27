@@ -17,21 +17,10 @@ const nav: { label: Tab; icon: typeof LayoutDashboard }[] = [
   { label: 'Settings', icon: Settings }
 ]
 
-const championNames = [
-  'Ahri', 'Akali', 'Aurelion Sol', 'Caitlyn', 'Darius', 'Ekko', 'Jinx',
-  'Katarina', 'Lee Sin', 'Lux', 'Syndra', 'Yasuo', 'Yone', 'Zed'
-]
+type Champion = { id: string; name: string }
 
-const championImages: Record<string, string> = {
-  Ahri: 'Ahri', Akali: 'Akali', 'Aurelion Sol': 'AurelionSol', Caitlyn: 'Caitlyn',
-  Darius: 'Darius', Ekko: 'Ekko', Jinx: 'Jinx', Katarina: 'Katarina',
-  'Lee Sin': 'LeeSin', Lux: 'Lux', Syndra: 'Syndra', Yasuo: 'Yasuo',
-  Yone: 'Yone', Zed: 'Zed'
-}
-
-function portrait(name: string, patch: string): string {
-  const id = championImages[name] ?? name.replaceAll(' ', '')
-  return `https://ddragon.leagueoflegends.com/cdn/${patch}/img/champion/${id}.png`
+function portrait(id: string, patch: string): string {
+  return 'https://ddragon.leagueoflegends.com/cdn/' + patch + '/img/champion/' + id + '.png'
 }
 
 function App() {
@@ -43,6 +32,32 @@ function App() {
   const [enemy, setEnemy] = useState('Yasuo')
   const [showNotice, setShowNotice] = useState(true)
   const [matchupRequested, setMatchupRequested] = useState(false)
+  const [champions, setChampions] = useState<Champion[]>([])
+  const [patch, setPatch] = useState('Loading…')
+  const [dataError, setDataError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    async function loadChampionData() {
+      try {
+        const versionsResponse = await fetch('https://ddragon.leagueoflegends.com/api/versions.json')
+        if (!versionsResponse.ok) throw new Error('version list unavailable')
+        const versions = await versionsResponse.json() as string[]
+        const latest = versions[0]
+        const championResponse = await fetch('https://ddragon.leagueoflegends.com/cdn/' + latest + '/data/en_US/champion.json')
+        if (!championResponse.ok) throw new Error('champion data unavailable')
+        const payload = await championResponse.json() as { data: Record<string, { id: string; name: string }> }
+        if (cancelled) return
+        setPatch(latest)
+        setChampions(Object.values(payload.data).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)))
+        setDataError('')
+      } catch {
+        if (!cancelled) setDataError('Champion data could not be loaded from Data Dragon.')
+      }
+    }
+    void loadChampionData()
+    return () => { cancelled = true }
+  }, [])
   const [patch, setPatch] = useState('Loading…')
 
   useEffect(() => {
@@ -54,9 +69,10 @@ function App() {
     return () => { active = false }
   }, [])
 
+  const championOptions = champions.length ? champions : [{ id: 'Katarina', name: 'Katarina' }, { id: 'Yasuo', name: 'Yasuo' }]
   const filtered = useMemo(
-    () => championNames.filter((name) => name.toLowerCase().includes(search.toLowerCase())),
-    [search]
+    () => champions.filter((champion) => champion.name.toLowerCase().includes(search.toLowerCase())),
+    [champions, search]
   )
 
   return (
@@ -140,8 +156,8 @@ function App() {
 
           {active === 'Champions' && <section className="page-section">
             <div className="eyebrow"><span className="eyebrow-line" /> CHAMPION DATABASE</div><h1>Champion <em>hub.</em></h1><p className="page-lead">Browse the champion roster using Riot's public Data Dragon assets.</p>
-            <div className="toolbar"><div className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search champions..." /></div><span className="result-count">{filtered.length} champions shown · sample roster</span></div>
-            <div className="champion-grid">{filtered.map((name) => <button className="champion-tile" key={name} onClick={() => { setAlly(name); setActive('Live Game') }}><img src={portrait(name, patch)} alt="" /><span>{name}</span><ChevronRight size={14} /></button>)}</div>
+            <div className="toolbar"><div className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search champions..." /></div><span className="result-count">{filtered.length} of {champions.length} champions · Data Dragon</span></div>
+            <div className="champion-grid">{filtered.map((champion) => <button className="champion-tile" key={champion.id} onClick={() => { setAlly(champion.name); setActive('Live Game') }}><img src={portrait(champion.id, patch)} alt="" /><span>{champion.name}</span><ChevronRight size={14} /></button>)}</div>
           </section>}
 
           {active === 'Builds' && <section className="page-section">
@@ -162,8 +178,9 @@ function StatCard({ icon: Icon, label, value, detail }: { icon: typeof Trophy; l
   return <div className="panel stat-card"><div className="stat-top"><span>{label}</span><Icon size={17} /></div><strong>{value}</strong><small>{detail}</small></div>
 }
 
-function ChampionPicker({ title, value, onChange }: { title: string; value: string; onChange: (value: string) => void }) {
-  return <div className="champion-picker"><label>{title}</label><div className="selected-champion"><img src={portrait(value, patch)} alt="" /><b>{value}</b></div><select value={value} onChange={(e) => onChange(e.target.value)}>{championNames.map((name) => <option key={name}>{name}</option>)}</select></div>
+function ChampionPicker({ title, value, onChange, options, patch }: { title: string; value: string; onChange: (value: string) => void; options: Champion[]; patch: string }) {
+  const selected = options.find((champion) => champion.name === value) ?? options[0]
+  return <div className="champion-picker"><label>{title}</label><div className="selected-champion"><img src={portrait(selected.id, patch)} alt="" /><b>{value}</b></div><select value={value} onChange={(e) => onChange(e.target.value)}>{options.map((champion) => <option key={champion.id} value={champion.name}>{champion.name}</option>)}</select></div>
 }
 
 export default App
