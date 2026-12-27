@@ -16,16 +16,17 @@ const dictionary = {
 } as const
 
 const lanes: Lane[] = ['TOP', 'JUNGLE', 'MID', 'ADC', 'SUPPORT']
-const regions = ['EUNE', 'EUW', 'NA', 'KR', 'BR', 'JP', 'OCE']
 const laneKeys: Record<Lane, 'top'|'jungle'|'mid'|'adc'|'support'> = { TOP:'top', JUNGLE:'jungle', MID:'mid', ADC:'adc', SUPPORT:'support' }
 
-export default function App() {
+export default function normaliseChampionName(value: string): string { return value.toLowerCase().replace(/[^a-z0-9]/g, '') }
+
+function App() {
   const [page, setPage] = useState<Page>('Overview')
   const [language, setLanguage] = useState<Language>(() => {
     const value = localStorage.getItem('nexus-language')
     return value === 'en' || value === 'cs' || value === 'de' ? value : 'pl'
   })
-  const [region, setRegion] = useState(() => localStorage.getItem('nexus-region') || 'EUNE')
+  const region = 'GLOBAL'
   const [autoOverlay, setAutoOverlay] = useState(() => localStorage.getItem('nexus-auto-overlay') !== 'false')
   const [game, setGame] = useState<NexusGameState | null>(null)
   const [patch, setPatch] = useState('—')
@@ -42,7 +43,6 @@ export default function App() {
   const t = dictionary[language]
 
   useEffect(() => { localStorage.setItem('nexus-language', language) }, [language])
-  useEffect(() => { localStorage.setItem('nexus-region', region) }, [region])
   useEffect(() => { localStorage.setItem('nexus-auto-overlay', String(autoOverlay)) }, [autoOverlay])
 
   useEffect(() => {
@@ -144,8 +144,7 @@ export default function App() {
     <main className="main">
       <header className="topbar"><div className="breadcrumb"><span>NEXUS</span><ChevronRight size={14}/><b>{nav.find(item=>item.id===page)?.label}</b></div>
         <div className="top-actions">
-          <label className="region-select"><Globe2 size={14}/><select value={region} onChange={(e)=>setRegion(e.target.value)}>{regions.map(item=><option key={item}>{item}</option>)}</select><ChevronDown size={13}/></label>
-          <select className="inline-select" aria-label={t.language} value={language} onChange={(e)=>setLanguage(e.target.value as Language)}><option value="pl">Polski</option><option value="en">English</option><option value="cs">Čeština</option><option value="de">Deutsch</option></select>
+                    <select className="inline-select" aria-label={t.language} value={language} onChange={(e)=>setLanguage(e.target.value as Language)}><option value="pl">Polski</option><option value="en">English</option><option value="cs">Čeština</option><option value="de">Deutsch</option></select>
         </div>
       </header>
       <div className="page-content">
@@ -177,14 +176,14 @@ export default function App() {
           {metaLoading&&<div className="loading-line"><span className="loading-orb"/>{t.loading}</div>}
           {metaError&&<div className="notice"><div className="notice-icon"><CircleHelp size={17}/></div><div><b>{t.failed}</b><p>{t.sourceInfo}</p><a href="https://u.gg/lol/tier-list" target="_blank" rel="noreferrer">{t.openUgg}</a></div></div>}
           {!metaLoading&&!metaError&&meta.length>0&&<div className="panel meta-table"><div className="meta-table-head"><span>#</span><span>{t.champ}</span><span>{t.tier}</span><span>{t.win}</span><span>{t.pick}</span><span>{t.ban}</span><span>{t.games}</span></div>
-            {filteredMeta.map((champion,index)=>{const champ=champions.find(item=>item.name.toLowerCase()===champion.name.toLowerCase());return <div className="meta-table-row" key={champion.name}><b>{index+1}</b><span className="meta-champ-name">{champ&&<img src={`https://ddragon.leagueoflegends.com/cdn/${patch}/img/champion/${champ.id}.png`} alt=""/>}{champion.name}</span><span>{champion.tier}</span><b>{champion.winRate===null?'—':`${champion.winRate.toFixed(1)}%`}</b><span>{champion.pickRate===null?'—':`${champion.pickRate.toFixed(1)}%`}</span><span>{champion.banRate===null?'—':`${champion.banRate.toFixed(1)}%`}</span><span>{champion.games===null?'—':champion.games.toLocaleString()}</span></div>})}
+            {filteredMeta.map((champion,index)=>{const champ=champions.find(item=>normaliseChampionName(item.name)===normaliseChampionName(champion.name)||normaliseChampionName(item.id)===normaliseChampionName(champion.name));return <div className="meta-table-row" key={champion.name}><b>{index+1}</b><span className="meta-champ-name">{champ&&<img src={`https://ddragon.leagueoflegends.com/cdn/${patch}/img/champion/${champ.id}.png`} alt=""/>}{champ?.name ?? champion.name.replaceAll('_',' ')}</span><span>{champion.tier}</span><b>{champion.winRate===null?'—':`${champion.winRate.toFixed(1)}%`}</b><span>{champion.pickRate===null?'—':`${champion.pickRate.toFixed(1)}%`}</span><span>{champion.banRate===null?'—':`${champion.banRate.toFixed(1)}%`}</span><span>{champion.games===null?'—':champion.games.toLocaleString()}</span></div>})}
           </div>}
           {!metaLoading&&!metaError&&meta.length===0&&<div className="panel empty-overview"><Trophy size={26}/><b>{t.noStats}</b></div>}
           <div className="meta-source-links"><span>{t.source}</span><a href="https://mcp-api.op.gg/mcp" target="_blank" rel="noreferrer">OP.GG MCP <ExternalLink size={12}/></a><a href="https://u.gg/lol/tier-list" target="_blank" rel="noreferrer">U.GG <ExternalLink size={12}/></a></div>
         </section>}
         {page==='Settings' && <section className="page-section"><div className="eyebrow"><span className="eyebrow-line"/>{t.settings.toUpperCase()}</div><h1>{t.settingsTitle}</h1><div className="settings-layout">
           <div className="panel settings-card"><div className="settings-card-heading"><span className="settings-icon"><Monitor size={17}/></span><h3>Overlay</h3></div><div className="setting-row"><span><b>{t.autoOverlay}</b><small>{t.autoInfo}</small></span><button className={`toggle-button ${autoOverlay?'selected':''}`} onClick={()=>setAutoOverlay(v=>!v)}>{autoOverlay?t.enabled:t.disabled}</button></div><p>{t.overlayHint}</p></div>
-          <div className="panel settings-card"><div className="settings-card-heading"><span className="settings-icon"><Globe2 size={17}/></span><h3>{t.settings}</h3></div><label>{t.language}</label><select className="field" value={language} onChange={e=>setLanguage(e.target.value as Language)}><option value="pl">Polski</option><option value="en">English</option><option value="cs">Čeština</option><option value="de">Deutsch</option></select><label>{t.region}</label><select className="field" value={region} onChange={e=>setRegion(e.target.value)}>{regions.map(item=><option key={item}>{item}</option>)}</select><div className="setting-row"><span><b>{t.patch}</b><small>Data Dragon</small></span><strong>{patch}</strong></div><div className="setting-row"><span><b>Version</b><small>Desktop app</small></span><strong>0.4.0</strong></div></div>
+          <div className="panel settings-card"><div className="settings-card-heading"><span className="settings-icon"><Globe2 size={17}/></span><h3>{t.settings}</h3></div><label>{t.language}</label><select className="field" value={language} onChange={e=>setLanguage(e.target.value as Language)}><option value="pl">Polski</option><option value="en">English</option><option value="cs">Čeština</option><option value="de">Deutsch</option></select><div className="setting-row"><span><b>{t.patch}</b><small>Data Dragon</small></span><strong>{patch}</strong></div><div className="setting-row"><span><b>Version</b><small>Desktop app</small></span><strong>0.4.0</strong></div></div>
         </div><div className="notice riot-legal-notice"><div className="notice-icon"><Shield size={17}/></div><div><b>NEXUS · Riot Games</b><p>{t.dataPolicy} {t.legal}</p></div></div></section>}
       </div>
     </main>
