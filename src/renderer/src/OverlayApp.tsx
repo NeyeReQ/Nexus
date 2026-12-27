@@ -97,7 +97,7 @@ export default function OverlayApp() {
     }
     void loadChampion()
     return () => { cancelled = true }
-  }, [championId, language, patch])
+  }, [championId, language])
 
   const rating = (value: number) => '▰'.repeat(Math.max(0, Math.min(5, value))) + '▱'.repeat(5 - Math.max(0, Math.min(5, value)))
   const imageBase = patch ? `https://ddragon.leagueoflegends.com/cdn/${patch}/img/` : ''
@@ -167,7 +167,7 @@ export default function OverlayApp() {
             <p>{cleanDescription(champion.blurb || champion.lore)}</p>
           </section>
         </div>
-        <footer className="overlay-footer">{tr('overlayPolicyNote')}</footer>
+        <footer className="overlay-footer">{tr('overlayPolicyNote')} · {tr('riotLegalNotice')}</footer>
       </>}
     </main>
   )
