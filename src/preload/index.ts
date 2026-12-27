@@ -1,7 +1,7 @@
 import { contextBridge } from 'electron'
 
 contextBridge.exposeInMainWorld('nexus', {
-  appVersion: '0.1.0',
+  appVersion: '0.2.0',
   platform: process.platform
 })
 
