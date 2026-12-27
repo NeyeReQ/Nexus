@@ -48,3 +48,5 @@ h1,h2,h3,p{margin-top:0}h1{font:700 42px 'Barlow Condensed',sans-serif;letter-sp
 @media(max-width:1320px){.page-content{padding-left:27px;padding-right:27px}.sidebar{width:222px}.champion-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.item-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:1180px){.topbar{padding-right:150px;padding-left:22px}.page-content{padding-left:22px;padding-right:22px}.draft-layout{grid-template-columns:1fr}.analysis-placeholder{min-height:220px}.rune-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+.save-error{margin-top:9px;color:#ff9098;font-size:10px;line-height:1.5}
