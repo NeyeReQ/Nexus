@@ -110,6 +110,8 @@ function App() {
   }, [myChampion?.name, enemyChampion?.name, role, region, patch])
 
   const showOverlay = () => void window.nexus.openGameOverlay({ language, region })
+  const buildSlug = (myChampion?.name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const rolePath = role.toLowerCase()
   const portrait = (id: number) => {
     const champion = championMap.get(id)
     return champion && patch !== '—' ? `https://ddragon.leagueoflegends.com/cdn/${patch}/img/champion/${champion.id}.png` : ''
@@ -163,7 +165,7 @@ function App() {
             {(myChampion||enemyChampion)&&<div className="matchup-hero panel"><div className="matchup-champ">{myChampion&&<img src={portrait(game.myChampionId)} alt=""/>}<div><small>{t.selected}</small><b>{myChampion?.name??'—'}</b><span>{role}</span></div></div><span className="matchup-vs">VS</span><div className="matchup-champ">{enemyChampion&&<img src={portrait(game.enemyChampionId??0)} alt=""/>}<div><small>{t.opponent}</small><b>{enemyChampion?.name??'—'}</b><span>{role}</span></div></div></div>}
             <div className="team-grid">{renderTeam(game.myTeam,t.myTeam,false)}{renderTeam(game.enemyTeam,t.enemyTeam,true)}</div>
             {game.phase==='InProgress'&&<div className="live-metrics"><div className="panel metric-card"><small>{t.cs}</small><b>{game.cs??'—'}</b></div><div className="panel metric-card"><small>{t.csm}</small><b>{game.csPerMinute?.toFixed(1)??'—'}</b></div><div className="panel metric-card"><small>{t.time}</small><b>{game.gameTimeSeconds===null?'—':`${Math.floor(game.gameTimeSeconds/60)}:${String(Math.floor(game.gameTimeSeconds%60)).padStart(2,'0')}`}</b></div></div>}
-            <section className="panel matchup-analysis-panel"><div className="panel-heading"><div><span className="eyebrow">{t.analysis}</span><h3>{myChampion?.name??t.waiting} {enemyChampion?`vs ${enemyChampion.name}`:''}</h3></div><span className="demo-tag">OP.GG</span></div>
+            <section className="panel matchup-analysis-panel"><div className="panel-heading"><div><span className="eyebrow">{t.analysis}</span><h3>{myChampion?.name??t.waiting} {enemyChampion?`vs ${enemyChampion.name}`:''}</h3></div><div className="source-links"><a href={`https://www.op.gg/lol/champions/${buildSlug}/build/${rolePath}`} target="_blank" rel="noreferrer">OP.GG Build <ExternalLink size={12}/></a><a href={`https://u.gg/lol/champions/${buildSlug}/build/${rolePath}`} target="_blank" rel="noreferrer">U.GG <ExternalLink size={12}/></a></div></div>
               {analysisLoading&&<p>{t.loading}</p>}{analysisError&&<p className="error-text">{t.unavailableStats}</p>}
               {analysis&&<AnalysisDetails analysis={analysis} t={t}/>}
               {!myChampion&&<p>{t.noMatchup}</p>}
