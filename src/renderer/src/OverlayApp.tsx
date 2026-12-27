@@ -58,6 +58,17 @@ export default function OverlayApp() {
   const tr = (key: 'overlayStaticTitle' | 'overlayStats' | 'overlayAttack' | 'overlayDefense' | 'overlayMagic' | 'overlayDifficulty' | 'overlayAbilities' | 'overlayPassive' | 'overlayLore' | 'overlayPatch' | 'overlayPolicyNote' | 'overlayLoading' | 'overlayError' | 'overlayClose') => t(language, key)
 
   useEffect(() => {
+    document.documentElement.classList.add('overlay-mode')
+    document.body.classList.add('overlay-mode')
+    document.getElementById('root')?.classList.add('overlay-mode')
+    return () => {
+      document.documentElement.classList.remove('overlay-mode')
+      document.body.classList.remove('overlay-mode')
+      document.getElementById('root')?.classList.remove('overlay-mode')
+    }
+  }, [])
+
+  useEffect(() => {
     let cancelled = false
     async function loadChampion() {
       setLoading(true)
