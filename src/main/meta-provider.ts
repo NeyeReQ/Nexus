@@ -426,6 +426,26 @@ export async function getLaneMeta(input: { lane: string; region?: string; patch?
   return data
 }
 
+
+function extractPythonPositionStats(raw: unknown, champion: string, lane: string): MetaChampion | null {
+  if (typeof raw !== 'string') return null
+  const position = getOpggPosition(lane).toUpperCase()
+  const pattern = new RegExp(
+    'Position\\("' + position + '",\\s*Stats\\(([\\d.]+),([\\d.]+),([\\d.]+),([\\d.]+),([\\d.]+),([\\d.]+),TierData\\((\\d+),(\\d+),(\\d+),(\\d+)\\)\\)'
+  )
+  const match = raw.match(pattern)
+  if (!match) return null
+  const [, play, winRate, pickRate, , banRate, , tier] = match
+  return {
+    name: champion,
+    tier: tier ?? '—',
+    winRate: percent(Number(winRate)),
+    pickRate: percent(Number(pickRate)),
+    banRate: percent(Number(banRate)),
+    games: Number(play)
+  }
+}
+
 export async function getChampionAnalysis(input: {
   champion: string
   lane: string
@@ -441,7 +461,7 @@ export async function getChampionAnalysis(input: {
     callOpggTool(
       ['lol_get_champion_analysis'],
       { champion: input.champion, lane: input.lane, language: 'en_US', gameMode: 'RANKED' }
-    ),
+    ).catch(() => null),
     getLaneMeta({ lane: input.lane }).catch(() => [] as MetaChampion[]),
     input.enemy
       ? callOpggTool(
@@ -453,7 +473,9 @@ export async function getChampionAnalysis(input: {
 
   const championKey = canonicalChampionKey(input.champion)
   const championStats = laneMeta.find((item) => canonicalChampionKey(item.name) === championKey)
+    ?? extractPythonPositionStats(raw, input.champion, input.lane)
   const matchup = extractMatchup(guide, input.enemy)
+  if (!championStats && !raw && !guide) throw new Error('OPGG_CHAMPION_DATA_UNAVAILABLE')
   const buildItems = extractStringList(raw, ['ids_names', 'items', 'recommendedItems', 'recommended_items', 'coreItems', 'core_items'])
   const matchupParts = [matchup.tip, matchup.playStyle].filter(Boolean)
 
