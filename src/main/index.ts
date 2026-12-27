@@ -1,5 +1,17 @@
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, shell } from 'electron'
+import { clearRiotKey, connectRiotAccount, getRiotKeyStatus, saveRiotKey } from './riot-api'
 import { join } from 'node:path'
+
+ipcMain.handle('riot:key-status', () => getRiotKeyStatus())
+ipcMain.handle('riot:save-key', (_event, key: unknown) => {
+  if (typeof key !== 'string') throw new Error('RIOT_INVALID_KEY_FORMAT')
+  return saveRiotKey(key)
+})
+ipcMain.handle('riot:clear-key', () => clearRiotKey())
+ipcMain.handle('riot:connect', (_event, input: { riotId?: unknown; region?: unknown }) => connectRiotAccount({
+  riotId: typeof input?.riotId === 'string' ? input.riotId : '',
+  region: typeof input?.region === 'string' ? input.region : 'EUNE'
+}))
 
 function createWindow(): void {
   const window = new BrowserWindow({
