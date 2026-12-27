@@ -134,10 +134,8 @@ function toPicks(members: ChampSelectMember[] | undefined, localCellId: number, 
 }
 
 function findEnemyForRole(enemyTeam: GamePick[], role: string): number | null {
-  if (!role) return enemyTeam.find((pick) => pick.championId > 0)?.championId ?? null
-  return enemyTeam.find((pick) => pick.role === role && pick.championId > 0)?.championId
-    ?? enemyTeam.find((pick) => pick.championId > 0)?.championId
-    ?? null
+  if (!role) return null
+  return enemyTeam.find((pick) => pick.role === role && pick.championId > 0)?.championId ?? null
 }
 
 async function readLivePlayerStats(): Promise<{ gameTimeSeconds: number | null; cs: number | null; csPerMinute: number | null }> {
