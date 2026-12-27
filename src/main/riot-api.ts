@@ -89,6 +89,27 @@ export async function clearRiotKey(): Promise<{ configured: boolean }> {
   return { configured: false }
 }
 
+async function fetchLiveGameWithKey(key: string, region: RiotRegion, puuid: string): Promise<RiotLiveGame | null> {
+  const cleanPuuid = puuid.trim()
+  if (!/^[A-Za-z0-9_-]{20,128}$/.test(cleanPuuid)) throw new Error('RIOT_INVALID_PUUID')
+  const platformHost = platformRoutes[region]
+  try {
+    return await riotGet<RiotLiveGame>(
+      `https://${platformHost}.api.riotgames.com/lol/spectator/v5/active-games/by-summoner/${encodeURIComponent(cleanPuuid)}`, key
+    )
+  } catch (error) {
+    if (error instanceof Error && error.message === 'RIOT_NOT_FOUND') return null
+    throw error
+  }
+}
+
+export async function refreshRiotLiveGame(input: { puuid: string; region: string }): Promise<RiotLiveGame | null> {
+  const key = await readApiKey()
+  if (!key) throw new Error('RIOT_KEY_MISSING')
+  const region = (input.region in platformRoutes ? input.region : 'EUNE') as RiotRegion
+  return fetchLiveGameWithKey(key, region, input.puuid)
+}
+
 async function riotGet<T>(url: string, key: string): Promise<T> {
   let response: Response
   try {
@@ -209,14 +230,7 @@ export async function connectRiotAccount(input: { riotId: string; region: string
     matches.push(...batchResults.filter((match): match is RiotMatch => match !== null))
   }
 
-  let liveGame: RiotLiveGame | null = null
-  try {
-    liveGame = await riotGet<SpectatorDto>(
-      `https://${platformHost}.api.riotgames.com/lol/spectator/v5/active-games/by-summoner/${encodeURIComponent(account.puuid)}`, key
-    )
-  } catch (error) {
-    if (!(error instanceof Error && error.message === 'RIOT_NOT_FOUND')) throw error
-  }
+  const liveGame = await fetchLiveGameWithKey(key, region, account.puuid)
 
   return {
     riotId: account.gameName && account.tagLine ? `${account.gameName}#${account.tagLine}` : input.riotId.trim(),
