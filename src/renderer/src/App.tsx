@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  Activity, ArrowUpRight, BarChart3, Bell, BookOpen, ChevronDown, ChevronRight,
+  Activity, ArrowUpRight, BarChart3, Bell, BookOpen, Check, ChevronDown, ChevronRight,
   CircleHelp, Crosshair, Flame, Gamepad2, LayoutDashboard, Search, Settings,
   Shield, Swords, Target, Trophy, Users, X, Sparkles, Zap, Globe2, Package,
-  ScrollText, Languages
+  ScrollText, Languages, Monitor, ExternalLink
 } from 'lucide-react'
 import { ddragonLocales, languageOptions, t, type Language, type MessageKey } from './i18n'
 import type { RiotLiveGame, RiotMatch, RiotProfile } from '../../main/riot-api'
 
-type Tab = 'Overview' | 'Live Game' | 'Champions' | 'Builds' | 'Match History' | 'Settings'
+type Tab = 'Overview' | 'Live Game' | 'Overlay' | 'Champions' | 'Builds' | 'Match History' | 'Settings'
 type Champion = { id: string; key: string; name: string; title?: string; tags?: string[] }
 type GameItem = { id: string; name: string; description: string; image: string; plaintext: string; total: number }
 type Rune = { id: number; name: string; icon: string; shortDesc: string; longDesc: string }
@@ -17,6 +17,7 @@ type RunePath = { id: number; name: string; icon: string; runes: Rune[] }
 const nav: { id: Tab; key: MessageKey; icon: typeof LayoutDashboard }[] = [
   { id: 'Overview', key: 'overview', icon: LayoutDashboard },
   { id: 'Live Game', key: 'liveGame', icon: Activity },
+  { id: 'Overlay', key: 'overlay', icon: Monitor },
   { id: 'Champions', key: 'champions', icon: Swords },
   { id: 'Builds', key: 'builds', icon: BookOpen },
   { id: 'Match History', key: 'matchHistory', icon: BarChart3 },
@@ -42,6 +43,10 @@ function runeImage(image: string, patch: string): string {
 
 function App() {
   const [active, setActive] = useState<Tab>('Overview')
+  const [languageMenuOpen, setLanguageMenuOpen] = useState(false)
+  const [overlayChampion, setOverlayChampion] = useState(() => localStorage.getItem('nexus-overlay-champion') || 'Ahri')
+  const [overlayRole, setOverlayRole] = useState(() => localStorage.getItem('nexus-overlay-role') || 'MID')
+  const [overlayMessage, setOverlayMessage] = useState(false)
   const [language, setLanguage] = useState<Language>(() => {
     const saved = localStorage.getItem('nexus-language')
     return saved === 'pl' || saved === 'en' || saved === 'cs' || saved === 'de' ? saved : 'pl'
@@ -76,6 +81,8 @@ function App() {
 
   useEffect(() => { localStorage.setItem('nexus-language', language) }, [language])
   useEffect(() => { localStorage.setItem('nexus-region', region) }, [region])
+  useEffect(() => { localStorage.setItem('nexus-overlay-champion', overlayChampion) }, [overlayChampion])
+  useEffect(() => { localStorage.setItem('nexus-overlay-role', overlayRole) }, [overlayRole])
 
   useEffect(() => {
     let cancelled = false
@@ -268,6 +275,35 @@ function App() {
     return 'queueOther'
   }
 
+  const ownChampionStats = useMemo(() => {
+    if (!riotProfile) return []
+    const totals = new Map<number, { games: number; wins: number; totalCs: number; totalMinutes: number }>()
+    for (const match of riotProfile.matches) {
+      const current = totals.get(match.championId) ?? { games: 0, wins: 0, totalCs: 0, totalMinutes: 0 }
+      current.games += 1
+      current.wins += match.win ? 1 : 0
+      current.totalCs += match.cs
+      current.totalMinutes += match.gameDuration / 60
+      totals.set(match.championId, current)
+    }
+    return [...totals.entries()].map(([championId, value]) => ({
+      championId,
+      games: value.games,
+      winRate: value.games > 0 ? (value.wins / value.games) * 100 : 0,
+      csPerMinute: value.totalMinutes > 0 ? value.totalCs / value.totalMinutes : 0
+    })).sort((a, b) => b.games - a.games).slice(0, 6)
+  }, [riotProfile])
+
+  const handleOpenOverlay = async () => {
+    setOverlayMessage(false)
+    try {
+      await window.nexus.openOverlay({ championId: overlayChampion, language, role: overlayRole, patch: patch === '—' ? '' : patch })
+      setOverlayMessage(true)
+    } catch {
+      setRiotError('riotApiError')
+    }
+  }
+
   return (
     <div className="app-shell">
       <div className="ambient ambient-one" /><div className="ambient ambient-two" />
@@ -295,7 +331,16 @@ function App() {
         <header className="topbar">
           <div className="breadcrumb"><span>{tr('workspace')}</span><ChevronRight size={14} /><b>{tr(nav.find((item) => item.id === active)?.key ?? 'overview')}</b></div>
           <div className="top-actions">
-            <label className="language-select" title={tr('language')}><Languages size={14} /><select aria-label={tr('language')} value={language} onChange={(e) => setLanguage(e.target.value as Language)}>{languageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><ChevronDown size={12} /></label>
+            <div className="language-dropdown">
+              <button className="language-select" title={tr('language')} aria-label={tr('language')} aria-expanded={languageMenuOpen} onClick={() => setLanguageMenuOpen((open) => !open)}>
+                <Languages size={15} /><span>{languageOptions.find((option) => option.value === language)?.label}</span><ChevronDown size={13} />
+              </button>
+              {languageMenuOpen && <div className="language-menu" role="menu">
+                {languageOptions.map((option) => <button key={option.value} role="menuitemradio" aria-checked={language === option.value} className={language === option.value ? 'selected' : ''} onClick={() => { setLanguage(option.value); setLanguageMenuOpen(false) }}>
+                  <span className="language-code">{option.value.toUpperCase()}</span><span>{option.label}</span>{language === option.value && <Check size={15} />}
+                </button>)}
+              </div>}
+            </div>
             <label className="region-select" title={tr('platform')}><span className="status-dot" /><select aria-label={tr('platform')} value={region} onChange={(e) => setRegion(e.target.value)}>{regions.map((item) => <option key={item.value} value={item.value}>{item.value}</option>)}</select><ChevronDown size={13} /></label>
             <button className="icon-button" aria-label={tr('notifications')} title={tr('notifications')} onClick={() => { setShowNotice(true); setActive('Overview') }}><Bell size={17} /></button>
             <div className="top-avatar">N</div>
@@ -331,6 +376,20 @@ function App() {
                 <button className="quick-link" onClick={() => setActive('Builds')}><span className="quick-icon"><BookOpen size={17} /></span><span><b>{tr('buildDatabase')}</b><small>{tr('buildDatabaseDesc')}</small></span><ChevronRight size={16} /></button>
               </section>
             </div>
+            {riotProfile && <section className="panel own-performance-panel">
+              <div className="panel-heading"><div><span className="eyebrow">{tr('personalDataOnly')}</span><h3>{tr('ownPerformance')}</h3></div><span className="demo-tag">{tr('csPostGameOnly')}</span></div>
+              {ownChampionStats.length === 0 ? <p>{tr('noOwnStats')}</p> : <div className="own-performance-list">
+                {ownChampionStats.map((stats) => {
+                  const champion = champions.find((item) => Number(item.key) === stats.championId)
+                  return <div className="own-performance-row" key={stats.championId}>
+                    {champion ? <img src={portrait(champion.id, patch)} alt="" /> : <div className="match-unknown"><Swords size={16} /></div>}
+                    <b>{champion?.name ?? tr('champion')}</b><span>{stats.games} {tr('gamesCount')}</span>
+                    <div className="own-winrate"><i style={{ width: stats.winRate + '%' }} /><strong>{Math.round(stats.winRate)}%</strong></div>
+                    <small>{stats.csPerMinute.toFixed(1)} {tr('csPerMinute')}</small>
+                  </div>
+                })}
+              </div>}
+            </section>}
           </>}
 
           {active === 'Live Game' && <section className="page-section">
@@ -350,6 +409,34 @@ function App() {
             </div>
           </section>}
 
+          {active === 'Overlay' && <section className="page-section">
+            <div className="eyebrow"><span className="eyebrow-line" /> {tr('overlay')}</div>
+            <h1>{tr('overlayTitle')}</h1>
+            <p className="page-lead">{tr('overlayLead')}</p>
+            <div className="overlay-setup-grid">
+              <div className="panel settings-card">
+                <div className="settings-card-heading"><span className="settings-icon"><Monitor size={17} /></span><h3>{tr('overlayChampion')}</h3></div>
+                <label>{tr('champion')}</label>
+                <select className="field" value={overlayChampion} onChange={(event) => setOverlayChampion(event.target.value)}>{championOptions.map((champion) => <option key={champion.id} value={champion.id}>{champion.name}</option>)}</select>
+                <label>{tr('overlayRole')}</label>
+                <select className="field" value={overlayRole} onChange={(event) => setOverlayRole(event.target.value)}>
+                  <option value="TOP">{tr('roleTop')}</option><option value="JUNGLE">{tr('roleJungle')}</option><option value="MID">{tr('roleMid')}</option><option value="ADC">{tr('roleAdc')}</option><option value="SUPPORT">{tr('roleSupport')}</option>
+                </select>
+                <button className="primary-button" disabled={!dataLoaded} onClick={() => void handleOpenOverlay()}>{tr('overlayOpen')} <ExternalLink size={15} /></button>
+                {overlayMessage && <div className="save-feedback"><Sparkles size={14} /> {tr('overlayOpenSuccess')}</div>}
+              </div>
+              <div className="panel overlay-setup-preview">
+                <div className="panel-heading"><div><span className="eyebrow">{tr('overlayStaticTitle')}</span><h3>{championOptions.find((champion) => champion.id === overlayChampion)?.name ?? overlayChampion}</h3></div><span className="demo-tag">{patch}</span></div>
+                <div className="overlay-setup-champion">
+                  <img src={portrait(overlayChampion, patch)} alt="" />
+                  <div><b>{championOptions.find((champion) => champion.id === overlayChampion)?.title ?? tr('champion')}</b><span>{overlayRole}</span></div>
+                </div>
+                <p>{tr('overlayStaticNote')}</p>
+                <p>{tr('overlayUseBorderless')}</p>
+                <a className="external-meta-link" href="https://u.gg/lol/tier-list" target="_blank" rel="noreferrer"><ExternalLink size={14} /> {tr('globalTierList')}</a>
+              </div>
+            </div>
+          </section>}
           {active === 'Champions' && <section className="page-section">
             <div className="eyebrow"><span className="eyebrow-line" /> {tr('championDatabase')}</div><h1>{tr('championHub')}</h1><p className="page-lead">{tr('championLead')}</p>
             <div className="toolbar"><div className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr('searchChampions')} /></div><span className="result-count">{filteredChampions.length} {tr('of')} {champions.length} {tr('championsCount')} · {tr('dataDragon')}</span></div>
