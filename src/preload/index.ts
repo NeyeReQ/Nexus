@@ -1,25 +1,27 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { NexusGameState } from '../main/game-client'
+import type { MetaChampion, ChampionAnalysis } from '../main/meta-provider'
 
-contextBridge.exposeInMainWorld('nexus', {
-  appVersion: '0.3.0',
+type Lane = 'TOP' | 'JUNGLE' | 'MID' | 'ADC' | 'SUPPORT'
+
+const bridge = {
+  appVersion: '0.4.0',
   platform: process.platform,
-  getRiotKeyStatus: () => ipcRenderer.invoke('riot:key-status'),
-  saveRiotKey: (key: string) => ipcRenderer.invoke('riot:save-key', key),
-  clearRiotKey: () => ipcRenderer.invoke('riot:clear-key'),
-  connectRiot: (input: { riotId: string; region: string }) => ipcRenderer.invoke('riot:connect', input),
-  refreshLiveGame: (input: { puuid: string; region: string }) => ipcRenderer.invoke('riot:refresh-live', input),
-  openOverlay: (input: { championId: string; language: string; role: string; patch: string }) => ipcRenderer.invoke('overlay:open', input),
-  closeOverlay: () => ipcRenderer.invoke('overlay:close')
-})
-
-export type NexusBridge = {
-  appVersion: string
-  platform: string
-  getRiotKeyStatus: () => Promise<{ configured: boolean; encryptionAvailable: boolean }>
-  saveRiotKey: (key: string) => Promise<{ configured: boolean }>
-  clearRiotKey: () => Promise<{ configured: boolean }>
-  connectRiot: (input: { riotId: string; region: string }) => Promise<import('../main/riot-api').RiotProfile>
-  refreshLiveGame: (input: { puuid: string; region: string }) => Promise<import('../main/riot-api').RiotLiveGame | null>
-  openOverlay: (input: { championId: string; language: string; role: string; patch: string }) => Promise<{ opened: boolean }>
-  closeOverlay: () => Promise<{ closed: boolean }>
+  getGameState: (): Promise<NexusGameState> => ipcRenderer.invoke('game:get-state'),
+  onGameState: (callback: (state: NexusGameState) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, state: NexusGameState) => callback(state)
+    ipcRenderer.on('game:state', listener)
+    return () => ipcRenderer.removeListener('game:state', listener)
+  },
+  getLaneMeta: (input: { lane: Lane; region: string; patch?: string }): Promise<MetaChampion[]> =>
+    ipcRenderer.invoke('meta:lane', input),
+  getChampionAnalysis: (input: { champion: string; lane: Lane; region: string; patch?: string; enemy?: string }): Promise<ChampionAnalysis> =>
+    ipcRenderer.invoke('meta:champion-analysis', input),
+  openGameOverlay: (input: { language: string; region: string }): Promise<{ opened: boolean }> =>
+    ipcRenderer.invoke('overlay:open-game', input),
+  closeOverlay: (): Promise<{ closed: boolean }> => ipcRenderer.invoke('overlay:close')
 }
+
+contextBridge.exposeInMainWorld('nexus', bridge)
+
+export type NexusBridge = typeof bridge
