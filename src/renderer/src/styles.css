@@ -137,3 +137,10 @@ html.overlay-mode,body.overlay-mode,#root.overlay-mode{width:100%!important;min-
 .overlay-message{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;padding:25px;color:#b5bbca;font-size:11px;text-align:center}.overlay-error{color:#ff929b}
 @media(max-width:470px){.overlay-scroll{padding:10px}.overlay-section{padding:10px}.overlay-champion-hero>img{width:68px;height:68px}.overlay-champion-heading h1{font-size:25px}}
 @media(max-width:1320px){.overlay-setup-grid{grid-template-columns:1fr}.own-performance-row{grid-template-columns:34px minmax(90px,1fr) 42px minmax(80px,.8fr) 68px;gap:7px}}
+
+.riot-legal-notice{margin-top:15px;margin-bottom:12px}
+.riot-legal-notice p{font-size:9px!important;line-height:1.55!important;color:#aaa6b5!important;margin:4px 0 0!important}
+.overlay-meta-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.overlay-meta-links .external-meta-link{margin-top:0}
+.overlay-ugg-link{display:inline-flex;align-items:center;gap:7px;margin-top:10px;padding:8px 10px;border:1px solid #ff70784a;border-radius:6px;background:linear-gradient(110deg,#5b2638,#34223d);color:#ffd9df;text-decoration:none;font-size:8px;font-weight:800;letter-spacing:.3px}
+.overlay-ugg-link:hover{border-color:#ff9099;color:#fff;box-shadow:0 0 17px #ff465522}
