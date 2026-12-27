@@ -71,7 +71,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!autoOverlay || !game?.clientRunning) { overlayPhase.current = game?.phase ?? ''; return }
+    if (!autoOverlay || !game?.clientRunning) { overlayPhase.current = ''; return }
     if (game.phase === 'ChampSelect' && overlayPhase.current !== 'ChampSelect') {
       void window.nexus.openGameOverlay({ language, region }).catch(() => undefined)
     }
