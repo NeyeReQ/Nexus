@@ -155,19 +155,20 @@ async function callOpggTool(names: string[], input: Parameters<typeof buildArgum
     name: tool.name,
     arguments: buildArguments(tool, input)
   })
+  const contentBlocks = (result as unknown as { content?: unknown }).content
+  const textBlocks = Array.isArray(contentBlocks)
+    ? contentBlocks as Array<{ type?: unknown; text?: unknown }>
+    : []
+  const textParts = textBlocks
+    .filter((item) => item.type === 'text')
+    .map((item) => typeof item.text === 'string' ? item.text : '')
+    .filter(Boolean)
   if (result.isError) {
-    const message = (result.content ?? [])
-      .filter((item) => item.type === 'text')
-      .map((item) => 'text' in item ? item.text : '')
-      .join(' ')
-    throw new Error(message || 'OPGG_PROVIDER_ERROR')
+    throw new Error(textParts.join(' ') || 'OPGG_PROVIDER_ERROR')
   }
   const structured = (result as unknown as { structuredContent?: unknown }).structuredContent
   if (structured !== undefined) return structured
-  const texts = (result.content ?? [])
-    .filter((item) => item.type === 'text')
-    .map((item) => 'text' in item ? item.text : '')
-    .filter(Boolean)
+  const texts = textParts
   if (texts.length === 1) {
     try { return JSON.parse(texts[0]) as unknown } catch { return texts[0] }
   }
