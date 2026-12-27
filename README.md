@@ -11,7 +11,7 @@ NEXUS 0.4.0 is a Windows desktop companion inspired by the automatic workflow of
 - Fetches lane meta, win rate, pick rate, ban rate, tier and champion/build analysis from OP.GG's public MCP service.
 - During an active game, reads the player's own CS and game time from Riot's Live Client Data API and calculates live CS/min.
 - Uses Data Dragon for champion portraits and current patch version.
-- Supports Polish, English, Czech and German, and regional meta filters.
+- Supports Polish, English, Czech and German. Meta data is global, current-patch OP.GG data using the source's default rank bracket.
 
 ## Data sources and architecture
 
