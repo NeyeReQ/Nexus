@@ -99,10 +99,10 @@ function enumValue(definition: { enum?: unknown[] } | undefined, candidates: str
 function toOpggChampionName(value: string): string {
   const words = value
     .normalize('NFKD')
-    .replace(/[\\u0300-\\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9\\s]/g, ' ')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9\s]/g, ' ')
     .trim()
-    .split(/\\s+/)
+    .split(/\s+/)
     .filter(Boolean)
   return words.join('_').toUpperCase()
 }
