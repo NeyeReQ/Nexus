@@ -92,48 +92,84 @@ function enumValue(definition: { enum?: unknown[] } | undefined, candidates: str
   return values[0] ?? fallback
 }
 
-function buildArguments(
-  tool: ToolDefinition,
-  input: { lane?: string; region?: string; rank?: string; patch?: string; champion?: string; enemy?: string; language?: string }
-): JsonRecord {
+function toOpggChampionName(value: string): string {
+  return value
+    .normalize('NFKD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .toUpperCase()
+}
+
+function getOpggPosition(value: string): string {
+  const role = value.toUpperCase()
+  const positions: Record<string, string> = {
+    TOP: 'top', JUNGLE: 'jungle', MID: 'mid', ADC: 'adc', SUPPORT: 'support'
+  }
+  return positions[role] ?? 'mid'
+}
+
+type MetaToolInput = {
+  lane?: string
+  region?: string
+  rank?: string
+  patch?: string
+  champion?: string
+  enemy?: string
+  language?: string
+  gameMode?: string
+}
+
+function buildArguments(tool: ToolDefinition, input: MetaToolInput): JsonRecord {
   const properties = tool.inputSchema?.properties ?? {}
   const required = new Set(tool.inputSchema?.required ?? [])
   const args: JsonRecord = {}
-  const role = (input.lane ?? 'MID').toLowerCase()
-  const region = (input.region ?? 'EUNE').toLowerCase()
-  const roleAliases: Record<string, string[]> = {
-    top: ['top'], jungle: ['jungle', 'jg'], mid: ['mid', 'middle'], adc: ['adc', 'bot', 'bottom'], support: ['support', 'sup', 'utility']
-  }
-  const roleCandidate = roleAliases[role] ?? [role]
-  const regionAliases: Record<string, string[]> = {
-    eune: ['eune', 'eun', 'europe north east'], euw: ['euw', 'europe west', 'europe'],
-    na: ['na', 'na1', 'north america'], kr: ['kr', 'korea'], br: ['br', 'br1'], jp: ['jp', 'jp1'], oce: ['oce', 'oc1', 'sea']
-  }
-  const regionCandidate = regionAliases[region] ?? [region]
+  const position = getOpggPosition(input.lane ?? 'MID')
+  const champion = input.champion ? toOpggChampionName(input.champion) : ''
+  const enemy = input.enemy ? toOpggChampionName(input.enemy) : ''
+  const toolName = tool.name.toLowerCase()
+
   for (const [key, definition] of Object.entries(properties)) {
     const name = key.toLowerCase()
-    if (name.includes('desired_output_fields')) {
-      args[key] = [
-        'data.champions[].{name,position,tier,win_rate,pick_rate,ban_rate,games_count}',
-        'data.champions[].{name,winRate,pickRate,banRate,tier,games}',
-        'data.{champion,position,win_rate,pick_rate,ban_rate,tier,builds,runes,weak_counters}'
-      ]
-    } else if (/position|lane|role/.test(name)) {
-      args[key] = enumValue(definition, roleCandidate, role)
-    } else if (/region|server|platform/.test(name)) {
-      args[key] = enumValue(definition, regionCandidate, region)
-    } else if (/enemy|opponent|target/.test(name) && /champion|name/.test(name)) {
-      args[key] = input.enemy ?? ''
-    } else if (/champion|championname/.test(name)) {
-      args[key] = input.champion ?? ''
-    } else if (/rank|tier|elo/.test(name) && !name.includes('tier_list')) {
-      args[key] = enumValue(definition, ['all', 'emerald_plus', 'emerald+', 'platinum_plus', 'platinum+'], input.rank ?? 'all')
-    } else if (/patch|version/.test(name)) {
-      args[key] = input.patch ?? ''
+
+    if (name === 'desired_output_fields') {
+      if (toolName === 'lol_list_lane_meta_champions') {
+        args[key] = [
+          `data.positions.${position}[].{ban_rate,champion,is_rip,kda,kill,pick_rate,play,rank,rank_prev,rank_prev_patch,role_rate,tier,win,win_rate}`
+        ]
+      } else if (toolName === 'lol_get_champion_analysis') {
+        args[key] = [
+          'champion',
+          'data.boots.{ids[],ids_names[],pick_rate,play,win}',
+          'data.core_items.{ids[],ids_names[],pick_rate,play,win}'
+        ]
+      } else {
+        args[key] = []
+      }
+    } else if (name === 'game_mode') {
+      args[key] = enumValue(definition, ['RANKED_SOLO_5x5', 'ranked_solo_5x5', 'RANKED_SOLO', 'RANKED'], input.gameMode ?? 'RANKED_SOLO_5x5')
+    } else if (name === 'my_champion') {
+      args[key] = champion
+    } else if (name === 'opponent_champion') {
+      args[key] = enemy
+    } else if (name === 'champion' || name === 'champion_name') {
+      args[key] = champion
+    } else if (name === 'position' || name === 'my_position') {
+      args[key] = enumValue(definition, [position], position)
+    } else if (name === 'synergy_position') {
+      args[key] = enumValue(definition, [enemy || 'support'], 'support')
+    } else if (name === 'lang' || name === 'language' || name === 'locale') {
+      args[key] = input.language ?? 'en_US'
+    } else if (name === 'client_app') {
+      args[key] = 'NEXUS/0.4.0'
+    } else if (name === 'tier' && input.rank && input.rank.toLowerCase() !== 'all') {
+      args[key] = input.rank.toLowerCase()
+    } else if (name === 'region' || name === 'server' || name === 'platform') {
+      // Champion meta endpoints currently do not expose region filters.
+      if (input.region) args[key] = input.region.toLowerCase()
     } else if (/limit|count|per_page|pagesize|page_size/.test(name)) {
       args[key] = 50
-    } else if (/lang|locale/.test(name)) {
-      args[key] = input.language ?? 'en'
     } else if (definition.default !== undefined) {
       args[key] = definition.default
     } else if (required.has(key)) {
@@ -232,7 +268,7 @@ function normaliseMetaChampion(value: JsonRecord): MetaChampion | null {
     winRate: percent(getNumber(value, ['winRate', 'win_rate', 'winrate', 'win_rate_percent'])),
     pickRate: percent(getNumber(value, ['pickRate', 'pick_rate', 'pickrate', 'pick_rate_percent'])),
     banRate: percent(getNumber(value, ['banRate', 'ban_rate', 'banrate', 'ban_rate_percent'])),
-    games: getNumber(value, ['games', 'gameCount', 'gamesCount', 'games_count', 'matchCount', 'match_count'])
+    games: getNumber(value, ['games', 'gameCount', 'gamesCount', 'games_count', 'matchCount', 'match_count', 'play'])
   }
 }
 
@@ -306,14 +342,15 @@ function extractSummary(raw: unknown): string {
   return text.length > 1600 ? text.slice(0, 1600) + '…' : text
 }
 
-export async function getLaneMeta(input: { lane: string; region: string; patch?: string }): Promise<MetaChampion[]> {
-  const cacheKey = [input.lane, input.region, input.patch ?? 'latest'].join(':')
+export async function getLaneMeta(input: { lane: string; region?: string; patch?: string }): Promise<MetaChampion[]> {
+  const lane = getOpggPosition(input.lane)
+  const cacheKey = [lane, 'global', 'current'].join(':')
   const cached = metaCache.get(cacheKey)
   if (cached && cached.expiresAt > Date.now()) return cached.data
 
   const raw = await callOpggTool(
-    ['lol_list_lane_meta_champions', 'lol_list_champion_positions_data'],
-    { lane: input.lane, region: input.region, patch: input.patch, rank: 'all', language: 'en' }
+    ['lol_list_lane_meta_champions'],
+    { lane, language: 'en_US' }
   )
   const data = extractMetaList(raw)
   if (!data.length) throw new Error('OPGG_META_FORMAT_UNKNOWN')
@@ -324,41 +361,47 @@ export async function getLaneMeta(input: { lane: string; region: string; patch?:
 export async function getChampionAnalysis(input: {
   champion: string
   lane: string
-  region: string
+  region?: string
   patch?: string
   enemy?: string
 }): Promise<ChampionAnalysis> {
-  const cacheKey = [input.champion, input.lane, input.region, input.enemy ?? '', input.patch ?? 'latest'].join(':')
+  const cacheKey = [toOpggChampionName(input.champion), getOpggPosition(input.lane), input.enemy ? toOpggChampionName(input.enemy) : ''].join(':')
   const cached = analysisCache.get(cacheKey)
   if (cached && cached.expiresAt > Date.now()) return cached.data
 
-  const raw = await callOpggTool(
+  const [raw, laneMeta, guide] = await Promise.all([
+    callOpggTool(
+      ['lol_get_champion_analysis'],
+      {
+        champion: input.champion,
+        lane: input.lane,
+        language: 'en_US',
+        gameMode: 'RANKED_SOLO_5x5'
+      }
+    ),
+    getLaneMeta({ lane: input.lane }).catch(() => [] as MetaChampion[]),
     input.enemy
-      ? ['lol_get_lane_matchup_guide', 'lol_get_champion_analysis']
-      : ['lol_get_champion_analysis'],
-    {
-      champion: input.champion,
-      enemy: input.enemy,
-      lane: input.lane,
-      region: input.region,
-      patch: input.patch,
-      rank: 'all',
-      language: 'en'
-    }
-  )
+      ? callOpggTool(
+          ['lol_get_lane_matchup_guide'],
+          { champion: input.champion, enemy: input.enemy, lane: input.lane, language: 'en_US' }
+        ).catch(() => null)
+      : Promise.resolve(null)
+  ])
 
+  const championKey = toOpggChampionName(input.champion)
+  const championStats = laneMeta.find((item) => toOpggChampionName(item.name) === championKey)
   const result: ChampionAnalysis = {
     champion: input.champion,
     position: input.lane,
-    winRate: percent(extractNumberFromObjects(raw, ['winRate', 'win_rate', 'winrate'])),
-    pickRate: percent(extractNumberFromObjects(raw, ['pickRate', 'pick_rate', 'pickrate'])),
-    banRate: percent(extractNumberFromObjects(raw, ['banRate', 'ban_rate', 'banrate'])),
-    tier: extractTier(raw),
-    games: extractNumberFromObjects(raw, ['games', 'gamesCount', 'games_count', 'matchCount', 'match_count']),
-    buildItems: extractStringList(raw, ['items', 'recommendedItems', 'recommended_items', 'coreItems', 'core_items']),
+    winRate: championStats?.winRate ?? null,
+    pickRate: championStats?.pickRate ?? null,
+    banRate: championStats?.banRate ?? null,
+    tier: championStats?.tier ?? '—',
+    games: championStats?.games ?? null,
+    buildItems: extractStringList(raw, ['ids_names', 'items', 'recommendedItems', 'recommended_items', 'coreItems', 'core_items']),
     runes: extractStringList(raw, ['runes', 'recommendedRunes', 'recommended_runes']),
-    summary: extractSummary(raw),
-    raw
+    summary: guide ? extractSummary(guide) : extractSummary(raw),
+    raw: { championAnalysis: raw, matchupGuide: guide }
   }
   analysisCache.set(cacheKey, { data: result, expiresAt: Date.now() + 20 * 60 * 1000 })
   return result
