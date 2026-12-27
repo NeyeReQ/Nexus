@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
-import { clearRiotKey, connectRiotAccount, getRiotKeyStatus, saveRiotKey } from './riot-api'
+import { clearRiotKey, connectRiotAccount, getRiotKeyStatus, refreshRiotLiveGame, saveRiotKey } from './riot-api'
 import { join } from 'node:path'
 
 ipcMain.handle('riot:key-status', () => getRiotKeyStatus())
@@ -8,6 +8,10 @@ ipcMain.handle('riot:save-key', (_event, key: unknown) => {
   return saveRiotKey(key)
 })
 ipcMain.handle('riot:clear-key', () => clearRiotKey())
+ipcMain.handle('riot:refresh-live', (_event, input: { puuid?: unknown; region?: unknown }) => refreshRiotLiveGame({
+  puuid: typeof input?.puuid === 'string' ? input.puuid : '',
+  region: typeof input?.region === 'string' ? input.region : 'EUNE'
+}))
 ipcMain.handle('riot:connect', (_event, input: { riotId?: unknown; region?: unknown }) => connectRiotAccount({
   riotId: typeof input?.riotId === 'string' ? input.riotId : '',
   region: typeof input?.region === 'string' ? input.region : 'EUNE'
