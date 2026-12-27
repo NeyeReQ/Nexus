@@ -433,7 +433,10 @@ function App() {
                 </div>
                 <p>{tr('overlayStaticNote')}</p>
                 <p>{tr('overlayUseBorderless')}</p>
-                <a className="external-meta-link" href="https://u.gg/lol/tier-list" target="_blank" rel="noreferrer"><ExternalLink size={14} /> {tr('globalTierList')}</a>
+                <div className="overlay-meta-links">
+                  <a className="external-meta-link" href="https://u.gg/lol/tier-list" target="_blank" rel="noreferrer"><ExternalLink size={14} /> {tr('globalTierList')}</a>
+                  <a className="external-meta-link" href={`https://u.gg/lol/champions/${overlayChampion.toLowerCase().replace(/[^a-z0-9]+/g, '-')}/build/${({ TOP: 'top', JUNGLE: 'jungle', MID: 'mid', ADC: 'adc', SUPPORT: 'support' } as Record<string, string>)[overlayRole] || 'mid'}`} target="_blank" rel="noreferrer"><ExternalLink size={14} /> {tr('openUgg')}</a>
+                </div>
               </div>
             </div>
           </section>}
@@ -496,6 +499,7 @@ function App() {
                 <div className="setting-row"><span><b>{tr('officialData')}</b><small>{tr('patchVersion')}</small></span><strong>{patch}</strong></div>
               </div>
             </div>
+            <div className="notice riot-legal-notice"><div className="notice-icon"><Shield size={17} /></div><div><b>NEXUS · Riot Games</b><p>{tr('riotLegalNotice')}</p></div></div>
           </section>}
         </div>
       </main>
