@@ -345,7 +345,24 @@ function App() {
 
           {active === 'Settings' && <section className="page-section"><div className="eyebrow"><span className="eyebrow-line" /> {tr('preferences')}</div><h1>{tr('nexusSettings')}</h1><p className="page-lead">{tr('settingsLead')}</p>
             <div className="settings-layout">
-              <div className="panel settings-card"><div className="settings-card-heading"><span className="settings-icon"><Shield size={17} /></span><h3>{tr('riotAccount')}</h3></div><p>{tr('riotAccountBody')}</p><label>{tr('riotId')}</label><input className="field" value={summoner} onChange={(e) => { setSummoner(e.target.value); setSaveMessage(false) }} placeholder={tr('riotIdPlaceholder')} /><label>{tr('platform')}</label><select className="field" value={region} onChange={(e) => setRegion(e.target.value)}>{regions.map((item) => <option key={item.value} value={item.value}>{tr(item.key)}</option>)}</select><button className="primary-button" onClick={handleSaveRiotId}>{tr('saveLocally')} <ChevronRight size={15} /></button>{saveMessage && <div className="save-feedback"><Sparkles size={14} /> {tr('savedLocally')}</div>}{saveError && <div className="save-error">{tr('riotIdInvalid')}</div>}<small className="field-note">{tr('riotApiNote')}</small></div>
+              <div className="panel settings-card">
+                <div className="settings-card-heading"><span className="settings-icon"><Shield size={17} /></span><h3>{tr('riotAccount')}</h3></div>
+                <p>{tr('riotAccountBody')}</p>
+                <label>{tr('apiKeyLabel')}</label>
+                <input className="field" type="password" autoComplete="off" value={riotKey} onChange={(event) => setRiotKey(event.target.value)} placeholder={tr('apiKeyPlaceholder')} />
+                <div className="settings-actions"><button className="primary-button" disabled={!riotKey.trim() || riotKeyBusy} onClick={() => void handleSaveRiotKey()}>{tr('storeApiKey')} <ChevronRight size={15} /></button><button className="subtle-button" disabled={!riotKeyConfigured || riotKeyBusy} onClick={() => void handleClearRiotKey()}>{tr('clearApiKey')}</button></div>
+                {riotKeyConfigured && <div className="save-feedback"><Sparkles size={14} /> {tr('apiKeyStored')}</div>}
+                <small className="field-note">{tr('apiKeyHelp')} <a href="https://developer.riotgames.com/" target="_blank" rel="noreferrer">{tr('riotKeyHelpLink')}</a></small>
+                <div className="settings-divider" />
+                <label>{tr('riotId')}</label>
+                <input className="field" value={summoner} onChange={(event) => { setSummoner(event.target.value); setRiotError('') }} placeholder={tr('riotIdPlaceholder')} />
+                <label>{tr('platform')}</label>
+                <select className="field" value={region} onChange={(event) => setRegion(event.target.value)}>{regions.map((item) => <option key={item.value} value={item.value}>{tr(item.key)}</option>)}</select>
+                <button className="primary-button" disabled={riotConnecting || !summoner.includes('#')} onClick={() => void handleConnectRiot()}>{riotConnecting ? tr('connecting') : tr('connectAccountButton')} <ChevronRight size={15} /></button>
+                {riotProfile && <div className="save-feedback"><Sparkles size={14} /> {tr('connectedAs')}: {riotProfile.riotId}</div>}
+                {riotError && <div className="save-error">{tr(riotError as MessageKey)}</div>}
+                {riotFeedback && <div className="save-feedback">{tr(riotFeedback as MessageKey)}</div>}
+              </div>
               <div className="panel settings-card"><div className="settings-card-heading"><span className="settings-icon"><Globe2 size={17} /></span><h3>{tr('appSettings')}</h3></div>
                 <div className="setting-row"><span><b>{tr('language')}</b><small>{tr('languageDescription')}</small></span><select className="inline-select" value={language} onChange={(e) => setLanguage(e.target.value as Language)}>{languageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
                 <div className="setting-row"><span><b>{tr('appVersion')}</b><small>{tr('installedBuild')}</small></span><strong>0.2.0</strong></div>
@@ -361,8 +378,27 @@ function App() {
   )
 }
 
-function StatCard({ icon: Icon, label, detail }: { icon: typeof Trophy; label: string; detail: string }) {
-  return <div className="panel stat-card"><div className="stat-top"><span>{label}</span><Icon size={17} /></div><strong>—</strong><small>{detail}</small></div>
+function StatCard({ icon: Icon, label, value, detail }: { icon: typeof Trophy; label: string; value: string; detail: string }) {
+  return <div className="panel stat-card"><div className="stat-top"><span>{label}</span><Icon size={17} /></div><strong>{value}</strong><small>{detail}</small></div>
+}
+
+function MatchRow({ match, champions, patch, tr, formatDate, queueKey }: {
+  match: RiotMatch
+  champions: Champion[]
+  patch: string
+  tr: (key: MessageKey) => string
+  formatDate: (timestamp: number) => string
+  queueKey: (queueId: number) => MessageKey
+}) {
+  const champ = champions.find((item) => Number(item.key) === match.championId)
+  const duration = `${Math.floor(match.gameDuration / 60)}:${String(match.gameDuration % 60).padStart(2, '0')}`
+  return <div className={`match-row ${match.win ? 'win' : 'loss'}`}>
+    {champ ? <img src={portrait(champ.id, patch)} alt="" /> : <div className="match-unknown"><Swords size={16} /></div>}
+    <div className="match-main"><b>{champ?.name ?? tr('champion')}</b><small>{tr(queueKey(match.queueId))} · {formatDate(match.gameCreation)}</small></div>
+    <div className="match-kda"><b>{match.kills} / {match.deaths} / {match.assists}</b><small>K / D / A</small></div>
+    <div className="match-duration"><b>{duration}</b><small>{tr('matchDuration')}</small></div>
+    <strong className="match-result">{match.win ? tr('matchWin') : tr('matchLoss')}</strong>
+  </div>
 }
 
 function ChampionPicker({ title, value, onChange, options, patch }: { title: string; value: string; onChange: (value: string) => void; options: Champion[]; patch: string }) {
