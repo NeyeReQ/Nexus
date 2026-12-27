@@ -139,11 +139,9 @@ function buildArguments(tool: ToolDefinition, input: MetaToolInput): JsonRecord 
           `data.positions.${position}[].{ban_rate,champion,is_rip,kda,kill,pick_rate,play,rank,rank_prev,rank_prev_patch,role_rate,tier,win,win_rate}`
         ]
       } else if (toolName === 'lol_get_champion_analysis') {
-        args[key] = [
-          'champion',
-          'data.boots.{ids[],ids_names[],pick_rate,play,win}',
-          'data.core_items.{ids[],ids_names[],pick_rate,play,win}'
-        ]
+        // OP.GG's champion-analysis tool returns a nested Python-repr payload;
+        // its own examples request the full response with an empty field list.
+        args[key] = []
       } else {
         args[key] = []
       }
