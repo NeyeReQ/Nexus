@@ -42,6 +42,7 @@ function App() {
   const [ally, setAlly] = useState('Katarina')
   const [enemy, setEnemy] = useState('Yasuo')
   const [showNotice, setShowNotice] = useState(true)
+  const [matchupRequested, setMatchupRequested] = useState(false)
 
   const filtered = useMemo(
     () => championNames.filter((name) => name.toLowerCase().includes(search.toLowerCase())),
@@ -121,9 +122,9 @@ function App() {
                   <div className="versus">VS</div>
                   <ChampionPicker title="OPPONENT" value={enemy} onChange={setEnemy} />
                 </div>
-                <div className="draft-footer"><span>Manual matchup preview · Not a live recommendation</span><button className="primary-button" onClick={() => setSearch('')}>Analyse matchup <Crosshair size={16} /></button></div>
+                <div className="draft-footer"><span>Manual matchup preview · Not a live recommendation</span><button className="primary-button" onClick={() => setMatchupRequested(true)}>Analyse matchup <Crosshair size={16} /></button></div>
               </div>
-              <div className="panel analysis-panel"><span className="eyebrow">MATCHUP REPORT</span><div className="analysis-placeholder"><Crosshair size={25} /><b>Matchup insights</b><p>Once connected to approved match data, Nexus will compare lane results, champion synergies, counters and recommended picks.</p><div className="analysis-points"><span><ArrowUpRight size={14} /> Lane performance</span><span><Users size={14} /> Team synergy</span><span><Target size={14} /> Counter picks</span></div></div></div>
+              <div className="panel analysis-panel"><span className="eyebrow">MATCHUP REPORT</span><div className="analysis-placeholder"><Crosshair size={25} /><b>{matchupRequested ? ally + ' vs ' + enemy : 'Matchup insights'}</b><p>{matchupRequested ? 'Matchup selected. Statistical counters and pick recommendations will appear when the approved match-data pipeline is connected. No unsupported win-rate estimate is shown.' : 'Once connected to approved match data, Nexus will compare lane results, champion synergies, counters and recommended picks.'}</p><div className="analysis-points"><span><ArrowUpRight size={14} /> Lane performance</span><span><Users size={14} /> Team synergy</span><span><Target size={14} /> Counter picks</span></div></div></div>
             </div>
           </section>}
 
