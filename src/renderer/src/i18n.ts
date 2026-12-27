@@ -16,6 +16,7 @@ export const ddragonLocales: Record<Language, string> = {
 
 const messages = {
   pl: {
+    brandSubtitle: 'KOMPAN DO LEAGUE', notifications: 'Powiadomienia', dismiss: 'Zamknij',
     workspace: 'Przestrzeń robocza', overview: 'Pulpit', liveGame: 'Analiza gry', champions: 'Bohaterowie',
     builds: 'Przedmioty i runy', matchHistory: 'Historia meczów', settings: 'Ustawienia',
     dataConnection: 'POŁĄCZENIE Z DANYMI', demoMode: 'Podgląd · API niepodłączone',
@@ -67,6 +68,7 @@ const messages = {
     officialData: 'Oficjalne dane gry', patchVersion: 'Wersja gry', currentLanguage: 'Język'
   },
   en: {
+    brandSubtitle: 'LEAGUE COMPANION', notifications: 'Notifications', dismiss: 'Dismiss',
     workspace: 'Workspace', overview: 'Overview', liveGame: 'Live analysis', champions: 'Champions',
     builds: 'Items & Runes', matchHistory: 'Match History', settings: 'Settings',
     dataConnection: 'DATA CONNECTION', demoMode: 'Preview · API not connected',
@@ -118,6 +120,7 @@ const messages = {
     officialData: 'Official game data', patchVersion: 'Game version', currentLanguage: 'Language'
   },
   cs: {
+    brandSubtitle: 'PRŮVODCE LEAGUE', notifications: 'Oznámení', dismiss: 'Zavřít',
     workspace: 'Pracovní prostor', overview: 'Přehled', liveGame: 'Analýza hry', champions: 'Šampioni',
     builds: 'Předměty a runy', matchHistory: 'Historie zápasů', settings: 'Nastavení',
     dataConnection: 'DATOVÉ PŘIPOJENÍ', demoMode: 'Náhled · API není připojeno',
@@ -169,6 +172,7 @@ const messages = {
     officialData: 'Oficiální herní data', patchVersion: 'Verze hry', currentLanguage: 'Jazyk'
   },
   de: {
+    brandSubtitle: 'LEAGUE-BEGLEITER', notifications: 'Benachrichtigungen', dismiss: 'Schließen',
     workspace: 'Arbeitsbereich', overview: 'Übersicht', liveGame: 'Spielanalyse', champions: 'Champions',
     builds: 'Items & Runen', matchHistory: 'Spielverlauf', settings: 'Einstellungen',
     dataConnection: 'DATENVERBINDUNG', demoMode: 'Vorschau · API nicht verbunden',
