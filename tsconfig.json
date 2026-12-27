@@ -12,6 +12,7 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "strict": true,
+    "esModuleInterop": true,
     "types": ["node"]
   },
   "include": ["src", "electron.vite.config.ts"]
