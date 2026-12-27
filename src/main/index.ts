@@ -62,6 +62,10 @@ ipcMain.handle('overlay:open', (_event, input: { championId?: unknown; language?
   })
   overlayWindow.setAlwaysOnTop(true, 'screen-saver')
   overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  overlayWindow.webContents.setWindowOpenHandler(({ url }) => {
+    void shell.openExternal(url)
+    return { action: 'deny' }
+  })
   overlayWindow.on('closed', () => { overlayWindow = null })
   const query = { overlay: '1', champion: championId, language, role, ...(patch ? { patch } : {}) }
   if (process.env.ELECTRON_RENDERER_URL) {
