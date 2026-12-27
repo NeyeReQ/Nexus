@@ -18,9 +18,9 @@ const dictionary = {
 const lanes: Lane[] = ['TOP', 'JUNGLE', 'MID', 'ADC', 'SUPPORT']
 const laneKeys: Record<Lane, 'top'|'jungle'|'mid'|'adc'|'support'> = { TOP:'top', JUNGLE:'jungle', MID:'mid', ADC:'adc', SUPPORT:'support' }
 
-export default function normaliseChampionName(value: string): string { return value.toLowerCase().replace(/[^a-z0-9]/g, '') }
+function normaliseChampionName(value: string): string { return value.toLowerCase().replace(/[^a-z0-9]/g, '') }
 
-function App() {
+export default function App() {
   const [page, setPage] = useState<Page>('Overview')
   const [language, setLanguage] = useState<Language>(() => {
     const value = localStorage.getItem('nexus-language')
