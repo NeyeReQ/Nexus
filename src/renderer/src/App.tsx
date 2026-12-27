@@ -25,7 +25,7 @@ function portrait(id: string, patch: string): string {
 
 function App() {
   const [active, setActive] = useState<Tab>('Overview')
-  const [region, setRegion] = useState('EUW')
+  const [region, setRegion] = useState('EUNE')
   const [summoner, setSummoner] = useState('')
   const [search, setSearch] = useState('')
   const [ally, setAlly] = useState('Katarina')
