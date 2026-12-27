@@ -105,6 +105,8 @@ export default function LiveOverlayApp() {
     }
   }, [])
 
+  const championSlug = (myChampion?.name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const rolePath = role.toLowerCase()
   const portrait = (championId: number) => {
     const champion = byId.get(championId)
     return champion && patch ? `https://ddragon.leagueoflegends.com/cdn/${patch}/img/champion/${champion.id}.png` : ''
@@ -163,7 +165,7 @@ export default function LiveOverlayApp() {
         </div>}
 
         <section className="live-overlay-analysis">
-          <div className="live-overlay-section-heading"><BookOpen size={13} /><b>{t.builds}</b><span>OP.GG</span></div>
+          <div className="live-overlay-section-heading"><BookOpen size={13} /><b>{t.builds}</b><a href={`https://www.op.gg/lol/champions/${championSlug}/build/${rolePath}`} target="_blank" rel="noreferrer">OP.GG ↗</a></div>
           {analysisLoading && <div className="live-overlay-meta-loading">{t.waiting}</div>}
           {analysisError && <p className="live-overlay-meta-error">{t.unavailable}</p>}
           {analysis && <>
