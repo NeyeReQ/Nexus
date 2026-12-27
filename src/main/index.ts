@@ -1,46 +1,58 @@
 import { app, BrowserWindow, ipcMain, screen, shell } from 'electron'
-import { clearRiotKey, connectRiotAccount, getRiotKeyStatus, refreshRiotLiveGame, saveRiotKey } from './riot-api'
 import { join } from 'node:path'
+import { detectGameState, type NexusGameState } from './game-client'
+import { getChampionAnalysis, getLaneMeta } from './meta-provider'
 
-let overlayWindow: BrowserWindow | null = null
+let mainWindow: BrowserWindow | null = null
+let gameOverlayWindow: BrowserWindow | null = null
+let latestGameState: NexusGameState = {
+  clientRunning: false, connected: false, phase: 'NotDetected',
+  myChampionId: 0, myRole: '', enemyChampionId: null,
+  myTeam: [], enemyTeam: [], gameTimeSeconds: null,
+  cs: null, csPerMinute: null, updatedAt: Date.now()
+}
+let polling = false
 
-ipcMain.handle('riot:key-status', () => getRiotKeyStatus())
-ipcMain.handle('riot:save-key', (_event, key: unknown) => {
-  if (typeof key !== 'string') throw new Error('RIOT_INVALID_KEY_FORMAT')
-  return saveRiotKey(key)
-})
-ipcMain.handle('riot:clear-key', () => clearRiotKey())
-ipcMain.handle('riot:refresh-live', (_event, input: { puuid?: unknown; region?: unknown }) => refreshRiotLiveGame({
-  puuid: typeof input?.puuid === 'string' ? input.puuid : '',
-  region: typeof input?.region === 'string' ? input.region : 'EUNE'
-}))
-ipcMain.handle('riot:connect', (_event, input: { riotId?: unknown; region?: unknown }) => connectRiotAccount({
-  riotId: typeof input?.riotId === 'string' ? input.riotId : '',
-  region: typeof input?.region === 'string' ? input.region : 'EUNE'
-}))
-
-ipcMain.handle('overlay:open', (_event, input: { championId?: unknown; language?: unknown; role?: unknown; patch?: unknown }) => {
-  const championId = typeof input?.championId === 'string' && /^[A-Za-z0-9]+$/.test(input.championId) ? input.championId : 'Ahri'
-  const language = input?.language === 'en' || input?.language === 'cs' || input?.language === 'de' ? input.language : 'pl'
-  const role = typeof input?.role === 'string' && ['TOP', 'JUNGLE', 'MID', 'ADC', 'SUPPORT'].includes(input.role) ? input.role : 'MID'
-  const patch = typeof input?.patch === 'string' && /^\d+\.\d+\.\d+$/.test(input.patch) ? input.patch : ''
-  if (overlayWindow && !overlayWindow.isDestroyed()) {
-    overlayWindow.close()
-    overlayWindow = null
+function broadcastGameState(state: NexusGameState): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.isDestroyed()) window.webContents.send('game:state', state)
   }
-  const workArea = screen.getPrimaryDisplay().workArea
-  const width = 400
-  const height = 690
-  overlayWindow = new BrowserWindow({
-    x: workArea.x + workArea.width - width - 18,
-    y: workArea.y + 64,
-    width,
-    height,
-    minWidth: 350,
-    minHeight: 500,
-    maxWidth: 520,
-    maxHeight: Math.max(580, workArea.height - 30),
-    title: 'NEXUS Overlay',
+}
+
+async function pollGameState(): Promise<void> {
+  if (polling || app.isQuitting) return
+  polling = true
+  try {
+    const next = await detectGameState(latestGameState)
+    latestGameState = next
+    broadcastGameState(next)
+  } catch {
+    // The local game client may start/stop between polls.
+  } finally {
+    polling = false
+  }
+}
+
+function openGameOverlay(input: { language?: unknown; region?: unknown }): { opened: boolean } {
+  const language = ['pl', 'en', 'cs', 'de'].includes(String(input?.language)) ? String(input.language) : 'pl'
+  const region = ['EUNE', 'EUW', 'NA', 'KR', 'BR', 'JP', 'OCE'].includes(String(input?.region)) ? String(input.region) : 'EUNE'
+
+  if (gameOverlayWindow && !gameOverlayWindow.isDestroyed()) {
+    gameOverlayWindow.showInactive()
+    gameOverlayWindow.webContents.send('game:state', latestGameState)
+    return { opened: true }
+  }
+
+  const area = screen.getPrimaryDisplay().workArea
+  const width = 410
+  const height = 560
+  gameOverlayWindow = new BrowserWindow({
+    x: area.x + area.width - width - 18,
+    y: area.y + 55,
+    width, height,
+    minWidth: 350, minHeight: 420,
+    maxWidth: 560, maxHeight: Math.max(480, area.height - 30),
+    title: 'NEXUS Game Overlay',
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
@@ -48,7 +60,6 @@ ipcMain.handle('overlay:open', (_event, input: { championId?: unknown; language?
     movable: true,
     minimizable: false,
     maximizable: false,
-    closable: true,
     hasShadow: false,
     alwaysOnTop: true,
     skipTaskbar: true,
@@ -60,45 +71,63 @@ ipcMain.handle('overlay:open', (_event, input: { championId?: unknown; language?
       sandbox: true
     }
   })
-  overlayWindow.setAlwaysOnTop(true, 'screen-saver')
-  overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
-  overlayWindow.webContents.setWindowOpenHandler(({ url }) => {
+  gameOverlayWindow.setAlwaysOnTop(true, 'screen-saver')
+  gameOverlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  gameOverlayWindow.webContents.setWindowOpenHandler(({ url }) => {
     void shell.openExternal(url)
     return { action: 'deny' }
   })
-  overlayWindow.on('closed', () => { overlayWindow = null })
-  const query = { overlay: '1', champion: championId, language, role, ...(patch ? { patch } : {}) }
+  gameOverlayWindow.on('closed', () => { gameOverlayWindow = null })
+
+  const query = { overlay: 'game', language, region }
   if (process.env.ELECTRON_RENDERER_URL) {
     const url = new URL(process.env.ELECTRON_RENDERER_URL)
     for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value)
-    void overlayWindow.loadURL(url.toString())
+    void gameOverlayWindow.loadURL(url.toString())
   } else {
-    void overlayWindow.loadFile(join(__dirname, '../renderer/index.html'), { query })
+    void gameOverlayWindow.loadFile(join(__dirname, '../renderer/index.html'), { query })
   }
-  overlayWindow.once('ready-to-show', () => overlayWindow?.showInactive())
+  gameOverlayWindow.once('ready-to-show', () => {
+    gameOverlayWindow?.showInactive()
+    gameOverlayWindow?.webContents.send('game:state', latestGameState)
+  })
   return { opened: true }
-})
+}
+
+ipcMain.handle('game:get-state', () => latestGameState)
+ipcMain.handle('overlay:open-game', (_event, input: { language?: unknown; region?: unknown }) => openGameOverlay(input ?? {}))
 ipcMain.handle('overlay:close', () => {
-  if (overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.close()
-  overlayWindow = null
+  if (gameOverlayWindow && !gameOverlayWindow.isDestroyed()) gameOverlayWindow.close()
+  gameOverlayWindow = null
   return { closed: true }
+})
+ipcMain.handle('meta:lane', async (_event, input: { lane?: unknown; region?: unknown; patch?: unknown }) => {
+  const lane = typeof input?.lane === 'string' && ['TOP', 'JUNGLE', 'MID', 'ADC', 'SUPPORT'].includes(input.lane) ? input.lane : 'MID'
+  const region = typeof input?.region === 'string' && ['EUNE', 'EUW', 'NA', 'KR', 'BR', 'JP', 'OCE'].includes(input.region) ? input.region : 'EUNE'
+  const patch = typeof input?.patch === 'string' && /^\d+\.\d+(\.\d+)?$/.test(input.patch) ? input.patch : undefined
+  return getLaneMeta({ lane, region, patch })
+})
+ipcMain.handle('meta:champion-analysis', async (_event, input: { champion?: unknown; lane?: unknown; region?: unknown; patch?: unknown; enemy?: unknown }) => {
+  const champion = typeof input?.champion === 'string' ? input.champion.trim().slice(0, 64) : ''
+  const enemy = typeof input?.enemy === 'string' ? input.enemy.trim().slice(0, 64) : undefined
+  if (!champion) throw new Error('META_CHAMPION_REQUIRED')
+  const lane = typeof input?.lane === 'string' && ['TOP', 'JUNGLE', 'MID', 'ADC', 'SUPPORT'].includes(input.lane) ? input.lane : 'MID'
+  const region = typeof input?.region === 'string' && ['EUNE', 'EUW', 'NA', 'KR', 'BR', 'JP', 'OCE'].includes(input.region) ? input.region : 'EUNE'
+  const patch = typeof input?.patch === 'string' && /^\d+\.\d+(\.\d+)?$/.test(input.patch) ? input.patch : undefined
+  return getChampionAnalysis({ champion, enemy, lane, region, patch })
 })
 
 function createWindow(): void {
-  const window = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1440,
     height: 920,
-    minWidth: 1120,
-    minHeight: 720,
+    minWidth: 1080,
+    minHeight: 700,
     backgroundColor: '#101018',
     title: 'NEXUS',
     autoHideMenuBar: true,
     titleBarStyle: 'hidden',
-    titleBarOverlay: {
-      color: '#101018',
-      symbolColor: '#f4f4f5',
-      height: 38
-    },
+    titleBarOverlay: { color: '#101018', symbolColor: '#f4f4f5', height: 38 },
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -106,21 +135,19 @@ function createWindow(): void {
       sandbox: true
     }
   })
-
-  window.webContents.setWindowOpenHandler(({ url }) => {
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     void shell.openExternal(url)
     return { action: 'deny' }
   })
-
-  if (process.env.ELECTRON_RENDERER_URL) {
-    void window.loadURL(process.env.ELECTRON_RENDERER_URL)
-  } else {
-    void window.loadFile(join(__dirname, '../renderer/index.html'))
-  }
+  mainWindow.on('closed', () => { mainWindow = null })
+  if (process.env.ELECTRON_RENDERER_URL) void mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
+  else void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
 app.whenReady().then(() => {
   createWindow()
+  void pollGameState()
+  setInterval(() => { void pollGameState() }, 2000)
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
