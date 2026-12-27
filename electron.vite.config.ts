@@ -13,6 +13,7 @@ export default defineConfig({
   },
   renderer: {
     resolve: { alias: { '@renderer': resolve(__dirname, 'src/renderer/src') } },
-    plugins: [react()]
+    plugins: [react()],
+    build: { rollupOptions: { input: resolve(__dirname, 'index.html') } }
   }
 })
