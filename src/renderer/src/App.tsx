@@ -323,7 +323,7 @@ function App() {
         <div className="sidebar-bottom">
           <div className="riot-status"><span className="status-dot" /><div><b>{tr('dataConnection')}</b><small>{riotProfile ? tr('connectedAs') : tr('demoMode')}</small></div></div>
           <button className="profile-button" onClick={() => setActive('Settings')}><div className="avatar">N</div><div><b>{savedRiotId || tr('summonerProfile')}</b><small>{savedRiotId ? tr('localOnly') : tr('connectRiot')}</small></div><ChevronDown size={15} /></button>
-          <div className="version">NEXUS v0.2.0 <span>{tr('preRelease')}</span></div>
+          <div className="version">NEXUS v0.3.0 <span>{tr('preRelease')}</span></div>
         </div>
       </aside>
 
@@ -490,7 +490,7 @@ function App() {
               </div>
               <div className="panel settings-card"><div className="settings-card-heading"><span className="settings-icon"><Globe2 size={17} /></span><h3>{tr('appSettings')}</h3></div>
                 <div className="setting-row"><span><b>{tr('language')}</b><small>{tr('languageDescription')}</small></span><select className="inline-select" value={language} onChange={(e) => setLanguage(e.target.value as Language)}>{languageOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
-                <div className="setting-row"><span><b>{tr('appVersion')}</b><small>{tr('installedBuild')}</small></span><strong>0.2.0</strong></div>
+                <div className="setting-row"><span><b>{tr('appVersion')}</b><small>{tr('installedBuild')}</small></span><strong>0.3.0</strong></div>
                 <div className="setting-row"><span><b>{tr('dataMode')}</b><small>{tr('externalServices')}</small></span><strong className="muted-value">{tr('previewMode')}</strong></div>
                 <div className="setting-row"><span><b>{tr('selectedRegion')}</b><small>{tr('platform')}</small></span><strong>{region}</strong></div>
                 <div className="setting-row"><span><b>{tr('officialData')}</b><small>{tr('patchVersion')}</small></span><strong>{patch}</strong></div>
@@ -547,6 +547,8 @@ function MatchRow({ match, champions, patch, tr, formatDate, queueKey }: {
     {champ ? <img src={portrait(champ.id, patch)} alt="" /> : <div className="match-unknown"><Swords size={16} /></div>}
     <div className="match-main"><b>{champ?.name ?? tr('champion')}</b><small>{tr(queueKey(match.queueId))} · {formatDate(match.gameCreation)}</small></div>
     <div className="match-kda"><b>{match.kills} / {match.deaths} / {match.assists}</b><small>K / D / A</small></div>
+    <div className="match-cs"><b>{match.cs}</b><small>{tr('totalCs')}</small></div>
+    <div className="match-cs"><b>{match.csPerMinute.toFixed(1)}</b><small>{tr('csPerMinute')}</small></div>
     <div className="match-duration"><b>{duration}</b><small>{tr('matchDuration')}</small></div>
     <strong className="match-result">{match.win ? tr('matchWin') : tr('matchLoss')}</strong>
   </div>
