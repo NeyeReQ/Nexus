@@ -19,5 +19,11 @@ jobs:
         run: npm install
       - name: Typecheck
         run: npm run typecheck
-      - name: Build
-        run: npm run build
+      - name: Build Windows installer
+        run: npm run dist:win
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nexus-Windows-Installer
+          path: release/*.exe
+          if-no-files-found: error
