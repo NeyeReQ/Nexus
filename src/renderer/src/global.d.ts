@@ -10,6 +10,8 @@ declare global {
       clearRiotKey: () => Promise<{ configured: boolean }>
       connectRiot: (input: { riotId: string; region: string }) => Promise<RiotProfile>
       refreshLiveGame: (input: { puuid: string; region: string }) => Promise<RiotLiveGame | null>
+      openOverlay: (input: { championId: string; language: string; role: string; patch: string }) => Promise<{ opened: boolean }>
+      closeOverlay: () => Promise<{ closed: boolean }>
     }
   }
 }
