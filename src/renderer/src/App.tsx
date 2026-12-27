@@ -6,7 +6,7 @@ import {
   ScrollText, Languages
 } from 'lucide-react'
 import { ddragonLocales, languageOptions, t, type Language, type MessageKey } from './i18n'
-import type { RiotMatch, RiotProfile } from '../../main/riot-api'
+import type { RiotLiveGame, RiotMatch, RiotProfile } from '../../main/riot-api'
 
 type Tab = 'Overview' | 'Live Game' | 'Champions' | 'Builds' | 'Match History' | 'Settings'
 type Champion = { id: string; key: string; name: string; title?: string; tags?: string[] }
@@ -248,7 +248,7 @@ function App() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="riot-status"><span className="status-dot" /><div><b>{tr('dataConnection')}</b><small>{tr('demoMode')}</small></div></div>
+          <div className="riot-status"><span className="status-dot" /><div><b>{tr('dataConnection')}</b><small>{riotProfile ? tr('connectedAs') : tr('demoMode')}</small></div></div>
           <button className="profile-button" onClick={() => setActive('Settings')}><div className="avatar">N</div><div><b>{savedRiotId || tr('summonerProfile')}</b><small>{savedRiotId ? tr('localOnly') : tr('connectRiot')}</small></div><ChevronDown size={15} /></button>
           <div className="version">NEXUS v0.2.0 <span>{tr('preRelease')}</span></div>
         </div>
@@ -279,7 +279,7 @@ function App() {
               <StatCard icon={Trophy} label={tr('currentRank')} value={soloRank ? `${soloRank.tier} ${soloRank.rank}` : '—'} detail={soloRank ? `${soloRank.leaguePoints} LP · ${soloRank.wins}W / ${soloRank.losses}L` : tr('connectAccount')} />
               <StatCard icon={Target} label={tr('winRate')} value={soloWinRate} detail={soloGames ? tr('rankedSolo') : tr('waitingMatches')} />
               <StatCard icon={Gamepad2} label={tr('gamesPlayed')} value={soloGames ? String(soloGames) : '—'} detail={soloGames ? tr('rankedSolo') : tr('noAccount')} />
-              <StatCard icon={Flame} label={tr('mainChampion')} value={mostPlayedChampion ?? '—'} detail={riotProfile ? tr('recentRankedMatches') : tr('mostPlayed')} />
+              <StatCard icon={Flame} label={tr('mainChampion')} value={mostPlayedChampion ?? '—'} detail={riotProfile ? tr('recentMatches') : tr('mostPlayed')} />
             </div>
 
             <div className="content-grid">
@@ -298,6 +298,7 @@ function App() {
 
           {active === 'Live Game' && <section className="page-section">
             <div className="eyebrow"><span className="eyebrow-line" /> {tr('draftIntelligence')}</div><h1>{tr('championSelect')}</h1><p className="page-lead">{tr('draftLead')}</p>
+            {riotProfile?.liveGame ? <CurrentGameCard game={riotProfile.liveGame} champions={champions} patch={patch} tr={tr} /> : <div className="notice live-game-note"><div className="notice-icon"><Activity size={18} /></div><div><b>{tr('currentMatchup')}</b><p>{riotProfile ? tr('noLiveGame') : tr('connectedAccountNeeded')}</p></div></div>}
             <div className="draft-layout">
               <div className="panel draft-picker">
                 <div className="panel-heading"><div><span className="eyebrow">{tr('matchupLab')}</span><h3>{tr('buildMatchup')}</h3></div><span className="demo-tag">{tr('preview')}</span></div>
@@ -380,6 +381,30 @@ function App() {
 
 function StatCard({ icon: Icon, label, value, detail }: { icon: typeof Trophy; label: string; value: string; detail: string }) {
   return <div className="panel stat-card"><div className="stat-top"><span>{label}</span><Icon size={17} /></div><strong>{value}</strong><small>{detail}</small></div>
+}
+
+function CurrentGameCard({ game, champions, patch, tr }: {
+  game: RiotLiveGame
+  champions: Champion[]
+  patch: string
+  tr: (key: MessageKey) => string
+}) {
+  const elapsed = `${Math.floor(game.gameLength / 60)}:${String(game.gameLength % 60).padStart(2, '0')}`
+  const team = (teamId: number) => game.participants.filter((participant) => participant.teamId === teamId)
+  const renderPlayer = (participant: RiotLiveGame['participants'][number]) => {
+    const champion = champions.find((item) => Number(item.key) === participant.championId)
+    return <div className="live-player" key={participant.puuid}>
+      {champion ? <img src={portrait(champion.id, patch)} alt="" /> : <div className="match-unknown"><Swords size={16} /></div>}
+      <span>{champion?.name ?? tr('champion')}</span>
+    </div>
+  }
+  return <section className="panel current-game-card">
+    <div className="panel-heading"><div><span className="eyebrow">{tr('liveGameFound')}</span><h3>{tr('currentMatchup')}</h3></div><div className="live-game-meta"><span className="live-badge"><i /> {tr('liveStatus')}</span><span>{game.gameMode}</span><b>{tr('gameStarted')} {elapsed}</b></div></div>
+    <div className="live-teams">
+      <div className="live-team blue"><h4>{tr('teamBlue')}</h4><div>{team(100).map(renderPlayer)}</div></div>
+      <div className="live-team red"><h4>{tr('teamRed')}</h4><div>{team(200).map(renderPlayer)}</div></div>
+    </div>
+  </section>
 }
 
 function MatchRow({ match, champions, patch, tr, formatDate, queueKey }: {
